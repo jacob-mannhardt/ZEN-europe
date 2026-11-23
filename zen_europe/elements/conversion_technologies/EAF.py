@@ -12,14 +12,21 @@ from zen_europe.datasets.dataset_collections.steel_process_emissions import (
 from zen_europe.datasets.datasets.technology.agora_industry_steel import (
     AgoraIndustrySteel,
 )
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_EAF_cappel import (  # noqa: E501
+    CircularityDemandReductionEAFCappel,  # demandreductioncircularity
+)
 from zen_europe.datasets.datasets.technology.steel_technologies_woertler import (
     SteelTechnologiesWoertler,
+)
+from zen_europe.utils.circularity_demand_reduction_scenarios import (
+    EAF_ELECTRICITY_FACTOR,  # demandreductioncircularity
+    EFFICIENCY_IMPROVEMENTS,  # demandreductioncircularity
 )
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
 
-from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
+from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
 
 class EAF(ConversionTechnology):
@@ -47,7 +54,8 @@ class EAF(ConversionTechnology):
         """
         return Attribute(
             name="input_carrier",
-            default_value=["electricity", "hard_coal"],
+            # demandreductioncircularity: scrap_steel added as input
+            default_value=["electricity", "hard_coal", "scrap_steel"],
             element=self,
         )
 
@@ -81,7 +89,34 @@ class EAF(ConversionTechnology):
 
         """
         waste_heat_dataset = IndustrialWasteHeat(self.settings, self.source_path)
-        return waste_heat_dataset.get_conversion_factor_steel(self)
+        attr = waste_heat_dataset.get_conversion_factor_steel(self)
+        # demandreductioncircularity: add scrap steel input to the Agora inputs
+        cappel_dataset = CircularityDemandReductionEAFCappel(
+            source_path=self.source_path
+        )
+        attr = cappel_dataset.add_scrap_steel_to_conversion_factor(attr)
+        # demandreductioncircularity: efficiency improvements, -15% electricity
+        attr.add_scenarios(
+            Scenario(
+                EFFICIENCY_IMPROVEMENTS,
+                default_value=[
+                    {
+                        carrier: (
+                            {
+                                **value,
+                                "default_value": value["default_value"]
+                                * EAF_ELECTRICITY_FACTOR,
+                            }
+                            if carrier == "electricity"
+                            else value
+                        )
+                        for carrier, value in entry.items()
+                    }
+                    for entry in attr.default_value
+                ],
+            )
+        )
+        return attr
 
     def _set_opex_specific_variable(self) -> Attribute:
         """

@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+from zen_creator import Attribute, ConversionTechnology
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
+from zen_creator.utils.attribute import SourceInformation
 
 from zen_europe.datasets.datasets.financial.ECB import ECBInflation
 
@@ -65,6 +67,9 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
             "in Technology Paper 13."
         ),
     }
+
+    # demandreductioncircularity: raw material (limestone, clay, shale) per t clinker
+    RAW_MATERIAL_PER_CLINKER = 1.55  # t raw material/t clinker
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -164,3 +169,37 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
             f"substitution share of {substitution_potential:.0%}. "
             f"{self.RETROFIT_EVIDENCE[name]}"
         )
+
+    # demandreductioncircularity: new method, raw_material_for_clinker
+    def get_conversion_factor_raw_material_for_clinker(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of raw_material_for_clinker.
+
+        About 1.55 t of raw material (limestone, clay, shale) are needed per t of
+        clinker.
+        Returns:
+            Attribute: The conversion factor in t raw material per t clinker input
+                material.
+        """
+        attr = element.conversion_factor
+        attr.set_data(
+            default_value=[
+                {
+                    "raw_material_clinker": {
+                        "default_value": self.RAW_MATERIAL_PER_CLINKER,
+                        "unit": "tproduct/tproduct",
+                    }
+                }
+            ],
+            source=SourceInformation(
+                description=(
+                    f"About {self.RAW_MATERIAL_PER_CLINKER} t of raw material "
+                    "(limestone, clay, shale) are needed per t of clinker (ECRA "
+                    "(2022), Technology Papers 2022)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr

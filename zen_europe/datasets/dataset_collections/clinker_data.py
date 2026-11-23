@@ -30,6 +30,18 @@ from zen_europe.datasets.datasets.carrier.aidres import Aidres
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_li import (
+    CircularityDemandReductionConcreteLi,  # demandreductioncircularity
+)
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_moreno_juez import (  # noqa: E501
+    CircularityDemandReductionCementRecyclingMorenoJuez,  # demandreductioncircularity
+)
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_van_ekenstein import (  # noqa: E501
+    CircularityDemandReductionCementRecyclingVanEkenstein,  # demandreductioncircularity
+)
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_to_concrete_mpa import (  # noqa: E501
+    CircularityDemandReductionCementToConcreteMPA,  # demandreductioncircularity
+)
 from zen_europe.datasets.datasets.technology.ecra_technology_papers import (
     ECRATechnologyPapers,
 )
@@ -54,6 +66,19 @@ class ClinkerData(DatasetCollection):
             "british_geological_survey": BritishGeologicalSurvey(self.source_path),
             "material_economics": MaterialEconomics(self.source_path),
             "ecra_technology_papers": ECRATechnologyPapers(self.source_path),
+            # demandreductioncircularity: datasets of the concrete chain
+            "circularity_demand_reduction_concrete_li": (
+                CircularityDemandReductionConcreteLi(self.source_path)
+            ),
+            "circularity_demand_reduction_cement_to_concrete_mpa": (
+                CircularityDemandReductionCementToConcreteMPA(self.source_path)
+            ),
+            "circularity_demand_reduction_cement_recycling_van_ekenstein": (
+                CircularityDemandReductionCementRecyclingVanEkenstein(self.source_path)
+            ),
+            "circularity_demand_reduction_cement_recycling_moreno_juez": (
+                CircularityDemandReductionCementRecyclingMorenoJuez(self.source_path)
+            ),
         }
 
     def _calculate_clinker_demand(self, element: Carrier) -> pd.DataFrame:
@@ -158,6 +183,13 @@ class ClinkerData(DatasetCollection):
                         fuel_consumption_kiln / (Constants.GJ_PER_MWH * 1000)
                     ),
                     "unit": "GWh/tproduct",
+                }
+            },
+            # demandreductioncircularity: raw material input of the kiln
+            {
+                "clinker_input_material": {
+                    "default_value": 1.0,
+                    "unit": "tproduct/tproduct",
                 }
             },
         ]
@@ -281,23 +313,10 @@ class ClinkerData(DatasetCollection):
         The demand is treated as the required production capacity and allocated
         evenly over the cement-kiln lifetime by the standard capacity helper.
         """
-        clinker_demand_attribute = element.model.carriers["clinker"].demand
-        assert not clinker_demand_attribute.year_specific_dfs, (
-            "Existing cement-kiln capacity requires node-specific clinker demand; "
-            "year-specific clinker demand is not supported."
-        )
-        clinker_demand = clinker_demand_attribute.df
-        assert isinstance(clinker_demand, pd.DataFrame), (
-            "Existing cement-kiln capacity requires clinker demand as a DataFrame, "
-            f"but received {type(clinker_demand).__name__}."
-        )
-        assert clinker_demand.index.names == ["node"], (
-            "Existing cement-kiln capacity requires clinker demand indexed only by "
-            f"'node', but received index levels {clinker_demand.index.names}."
-        )
-        assert clinker_demand.columns.tolist() == ["demand"], (
-            "Existing cement-kiln capacity requires one non-year-specific 'demand' "
-            f"column, but received columns {clinker_demand.columns.tolist()}."
+        # demandreductioncircularity: the clinker carrier has no demand of its own
+        # (it sits on concrete_use), so the clinker demand is calculated here
+        clinker_demand = self._calculate_clinker_demand(
+            element.model.carriers["clinker"]
         )
         clinker_demand = clinker_demand.rename(
             columns={"demand": element.settings.time.reference_year - 1}
@@ -364,6 +383,124 @@ class ClinkerData(DatasetCollection):
                     "1.44% of total thermal energy) and does not isolate natural gas. "
                     "These small oil/gas-related shares are intentionally neglected to "
                     "retain one internally consistent AIDRES baseline."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, final demand of concrete use
+    def get_concrete_demand(self, element: Carrier) -> Attribute:
+        """
+        Get the demand for concrete use.
+
+        The cement demand (Aidres, completed with the British Geological Survey)
+        is converted to concrete with about 7.27 t of concrete per t of cement
+        (2400 kg/m3 concrete density, 330 kg/m3 cement content).
+        """
+        aidres_dataset = cast(Aidres, self.data["aidres"])
+        li_dataset = cast(
+            CircularityDemandReductionConcreteLi,
+            self.data["circularity_demand_reduction_concrete_li"],
+        )
+        # _calculate_clinker_demand gives clinker, so divide by the clinker ratio
+        cement_demand = (
+            self._calculate_clinker_demand(element)
+            / aidres_dataset.get_CEM2_clinker_ratio()
+        )
+        concrete_per_cement = li_dataset.get_concrete_per_cement()
+        data = cement_demand * concrete_per_cement
+        source = SourceInformation(
+            description=(
+                "Concrete use demand is derived from the cement demand of the Aidres "
+                "dataset, completed with cement demand data from the British "
+                "Geological Survey for countries not covered in Aidres. All cement "
+                f"is assumed to be used in concrete, with {concrete_per_cement:.2f} "
+                "t of concrete per t of cement (concrete density of 2400 kg/m3, "
+                "Crista 2024; cement content of 330 kg/m3, Li 2003)."
+            ),
+            metadata=self.metadata,
+        )
+        return element.demand.set_data(
+            source=source,
+            df=data,
+            unit="tproduct/h",
+        )
+
+    # demandreductioncircularity: new method, cement_to_concrete
+    def get_conversion_factor_cement_to_concrete(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of cement_to_concrete: the cement content of
+        concrete (Li 2003, Crista 2024) and the electricity use of ready-mixed
+        concrete production (MPA UK 2024).
+        """
+        attr = element.conversion_factor
+        li_dataset = cast(
+            CircularityDemandReductionConcreteLi,
+            self.data["circularity_demand_reduction_concrete_li"],
+        )
+        mpa_dataset = cast(
+            CircularityDemandReductionCementToConcreteMPA,
+            self.data["circularity_demand_reduction_cement_to_concrete_mpa"],
+        )
+        cement = li_dataset.get_cement_per_concrete()
+        electricity = mpa_dataset.get_electricity_per_concrete()
+        attr.set_data(
+            default_value=[
+                {"cement": {"default_value": cement, "unit": "tproduct/tproduct"}},
+                {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
+            ],
+            source=SourceInformation(
+                description=(
+                    f"Cement to concrete needs {cement:.4f} t of cement per t of "
+                    "concrete (cement content of 330 kg/m3, Li 2003; concrete density "
+                    f"of 2400 kg/m3, Crista 2024) and {electricity * 1000:.5f} MWh of "
+                    "electricity per t of concrete (MPA UK 2024, sector EPD for "
+                    "ready-mixed concrete)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, cement_recycling
+    def get_conversion_factor_cement_recycling(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of cement_recycling (recovery of unhydrated
+        cement from concrete waste): the concrete waste input (Van Ekenstein et
+        al. 2024) and the electricity use (Moreno-Juez et al. 2020).
+        """
+        attr = element.conversion_factor
+        van_ekenstein_dataset = cast(
+            CircularityDemandReductionCementRecyclingVanEkenstein,
+            self.data["circularity_demand_reduction_cement_recycling_van_ekenstein"],
+        )
+        moreno_juez_dataset = cast(
+            CircularityDemandReductionCementRecyclingMorenoJuez,
+            self.data["circularity_demand_reduction_cement_recycling_moreno_juez"],
+        )
+        waste = van_ekenstein_dataset.get_concrete_waste_per_cement()
+        electricity = moreno_juez_dataset.get_electricity_per_cement()
+        attr.set_data(
+            default_value=[
+                {
+                    "concrete_waste": {
+                        "default_value": waste,
+                        "unit": "tproduct/tproduct",
+                    }
+                },
+                {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
+            ],
+            source=SourceInformation(
+                description=(
+                    f"Recovering one ton of unhydrated cement needs {waste} t of "
+                    "concrete waste (Van Ekenstein et al. 2024) and "
+                    f"{electricity * 1000:.3f} MWh of electricity (Moreno-Juez et al. "
+                    "2020, heating-air classification)."
                 ),
                 metadata=self.metadata,
             ),

@@ -9,11 +9,16 @@ from zen_europe.datasets.datasets.carrier.material_economics import MaterialEcon
 from zen_europe.datasets.datasets.technology.cement_production_gardarsdottir import (
     CementProductionGardarsdottir,
 )
+from zen_europe.utils.circularity_demand_reduction_scenarios import (
+    CEMENT_KILN_ENERGY_FACTOR,  # demandreductioncircularity
+    EFFICIENCY_IMPROVEMENTS,  # demandreductioncircularity
+    scale_conversion_factor,  # demandreductioncircularity
+)
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
 
-from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
+from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
 
@@ -44,7 +49,8 @@ class CementProduction(ConversionTechnology):
         """
         return Attribute(
             name="input_carrier",
-            default_value=["cement_fuel", "electricity"],
+            # demandreductioncircularity: clinker_input_material added as input
+            default_value=["cement_fuel", "electricity", "clinker_input_material"],
             element=self,
         )
 
@@ -101,7 +107,23 @@ class CementProduction(ConversionTechnology):
 
         """
         waste_heat_dataset = IndustrialWasteHeat(self.settings, self.source_path)
-        return waste_heat_dataset.get_conversion_factor_cement_production(self)
+        attr = waste_heat_dataset.get_conversion_factor_cement_production(self)
+        # demandreductioncircularity: efficiency improvements, kiln energy -10%;
+        # the kiln waste heat is a share of the cement fuel, so it scales with it
+        attr.add_scenarios(
+            Scenario(
+                EFFICIENCY_IMPROVEMENTS,
+                default_value=scale_conversion_factor(
+                    attr.default_value,
+                    {
+                        "cement_fuel": CEMENT_KILN_ENERGY_FACTOR,
+                        "electricity": CEMENT_KILN_ENERGY_FACTOR,
+                        "recoverable_waste_heat": CEMENT_KILN_ENERGY_FACTOR,
+                    },
+                ),
+            )
+        )
+        return attr
 
     def _set_carbon_intensity_technology(self) -> Attribute:
         """

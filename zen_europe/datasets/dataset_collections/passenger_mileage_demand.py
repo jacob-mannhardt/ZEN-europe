@@ -24,6 +24,9 @@ from zen_europe.datasets.datasets.carrier.ssb_road_traffic import SSBRoadTraffic
 from zen_europe.datasets.datasets.carrier.standard_load_profiles import (
     StandardLoadProfiles,
 )
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (  # noqa: E501
+    CircularityDemandReductionCarOccupancyKBA,  # demandreductioncircularity
+)
 from zen_europe.utils.constants import Constants
 
 
@@ -49,6 +52,10 @@ class PassengerMileageDemand(DatasetCollection):
             "bfs_passenger_transport": BFSPassengerTransport(self.source_path),
             "ssb_road_traffic": SSBRoadTraffic(self.source_path),
             "standard_load_profiles": StandardLoadProfiles(self.source_path),
+            # demandreductioncircularity: car occupancy, vehicle-km to passenger-km
+            "car_occupancy": CircularityDemandReductionCarOccupancyKBA(
+                self.source_path
+            ),
         }
 
     def get_demand(self, element: Carrier) -> Attribute:
@@ -63,7 +70,8 @@ class PassengerMileageDemand(DatasetCollection):
                 "Total passenger mileage demand is the vehicle-km driven by passenger "
                 "cars in the time series year, from JRC-IDEES for the EU27 countries, "
                 "DfT table TRA0101 (cars and taxis, Great Britain) for the UK, BFS "
-                "table T 11.4.1.1 for CH and SSB table 12575 for NO. The standard load "
+                "table T 11.4.1.1 for CH and SSB table 12575 for NO, converted to "
+                "passenger-km with the average car occupancy of KBA. The standard load "
                 "profiles for urban, suburban, and rural areas are obtained from the "
                 "Standard Load Profiles dataset, which provides hourly load profiles "
                 "for different types of days and region types. The final passenger "
@@ -76,7 +84,8 @@ class PassengerMileageDemand(DatasetCollection):
         return element.demand.set_data(
             source=source,
             df=slp,
-            unit="megavkm/hour",
+            # unit="megavkm/hour",
+            unit="megapkm/hour",  # demandreductioncircularity: pkm
         )
 
     def _get_hourly_demand(self, element: Carrier) -> pd.DataFrame:
@@ -146,10 +155,12 @@ class PassengerMileageDemand(DatasetCollection):
 
     def _get_total_demand(self, element: Carrier) -> pd.Series:
         """
-        Get the total passenger mileage demand (million vkm per year).
+        Get the total passenger mileage demand (million pkm per year).
 
         The vehicle-km driven by passenger cars in the time series year: JRC-IDEES
         for the EU27, national statistics for the UK, CH and NO.
+        demandreductioncircularity: converted to passenger-km with the KBA car
+        occupancy.
         """
         year = element.settings.time.time_series_year
         jrc_idees = cast(JRCIDEES, self.data["jrc_idees"])
@@ -165,6 +176,11 @@ class PassengerMileageDemand(DatasetCollection):
             [jrc_idees.get_passenger_car_vehicle_km(year), pd.Series(national)]
         )
         total_demand = total_demand.loc[element.model.config.system.set_nodes]
+        # demandreductioncircularity: from vehicle-km to passenger-km
+        occupancy = cast(
+            CircularityDemandReductionCarOccupancyKBA, self.data["car_occupancy"]
+        ).get_occupancy()
+        total_demand = total_demand * occupancy
         total_demand.index.name = "node"
         total_demand.name = "demand"
         return total_demand

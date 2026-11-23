@@ -21,11 +21,16 @@ from zen_creator.utils.attribute import SourceInformation
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_scrap_steel_jrc import (  # noqa: E501
+    CircularityDemandReductionScrapSteelJRC,  # demandreductioncircularity
+)
 from zen_europe.datasets.datasets.carrier.manual_steel_demand import (
     GlobalIronSteelTracker,
     WorldSteelInFigures2025,
 )
-from zen_europe.datasets.datasets.carrier.material_economics import MaterialEconomics
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_EAF_cappel import (  # noqa: E501
+    CircularityDemandReductionEAFCappel,  # demandreductioncircularity
+)
 from zen_europe.utils.constants import Constants
 
 
@@ -47,77 +52,114 @@ class SteelDemand(DatasetCollection):
             "british_geological_survey": BritishGeologicalSurvey(self.source_path),
             "worldsteel_2025": WorldSteelInFigures2025(self.source_path),
             "global_iron_steel_tracker": GlobalIronSteelTracker(self.source_path),
-            "material_economics": MaterialEconomics(self.source_path),
+            # demandreductioncircularity: sources for the scrap steel availability
+            "circularity_demand_reduction_scrap_steel_jrc": (
+                CircularityDemandReductionScrapSteelJRC(self.source_path)
+            ),
+            "circularity_demand_reduction_EAF_cappel": (
+                CircularityDemandReductionEAFCappel(self.source_path)
+            ),
         }
 
-    def _calculate_steel_demand(
-        self, element: Carrier
-    ) -> tuple[pd.Series, pd.DataFrame]:
+    def _get_production(self, element: Carrier) -> pd.Series:
         """
-        Calculate the steel production per node and the share of the element's route
-        per node and year.
-
-        Production is the 2020-2024 mean reported by the British Geological Survey.
-        The secondary share starts at the 2024 electric arc furnace share of each node.
-        We assume that in 2050, every node reaches at least the 60% secondary share
-        of Material Economics. This raises the total secondary share of all nodes
-        above the Material Economics share.
-        Another approach would be that every node
-        closes the same fraction of its gap to a full secondary share, so that the
-        secondary share of all nodes together ends at the Material Economics end share.
-        Revisit once scrap is implemented.
+        Get the crude steel production per node in tonnes per hour, the 2020-2024
+        mean reported by the British Geological Survey.
         """
         bgs = cast(BritishGeologicalSurvey, self.data["british_geological_survey"])
-        worldsteel = cast(WorldSteelInFigures2025, self.data["worldsteel_2025"])
-        tracker = cast(GlobalIronSteelTracker, self.data["global_iron_steel_tracker"])
-        material_economics = cast(MaterialEconomics, self.data["material_economics"])
         nodes = pd.Index(element.model.config.system.set_nodes, name="node")
-
         production = (
             bgs.get_mean_crude_steel_production().reindex(nodes, fill_value=0.0)
             / Constants.HOURS_PER_YEAR
-        )  # unit: metric tonnes per hour
+        )
+        production.name = "demand"
+        return production
 
-        share_start = (
+    def _get_secondary_steel_share(self, element: Carrier) -> pd.Series:
+        """
+        Get the 2024 electric arc furnace share of the crude steel production per
+        node (worldsteel; Global Iron and Steel Tracker for CH and NO).
+        """
+        worldsteel = cast(WorldSteelInFigures2025, self.data["worldsteel_2025"])
+        tracker = cast(GlobalIronSteelTracker, self.data["global_iron_steel_tracker"])
+        nodes = pd.Index(element.model.config.system.set_nodes, name="node")
+        return (
             worldsteel.get_secondary_steel_share()
             .combine_first(tracker.get_secondary_steel_share())
             .reindex(nodes, fill_value=1.0)
         )
-        _, share_end_total = material_economics.get_secondary_steel_ratios()
-        share_end = share_start.clip(lower=share_end_total)
-        years = element.settings.time.years
-        share = pd.DataFrame({years[0]: share_start, years[-1]: share_end})
-        share = share.reindex(columns=years).interpolate(method="index", axis=1)
-        if element.name == "primary_steel":
-            share = 1 - share
-        share.columns.name = "year"
-        return production, share
 
     def get_steel_demand(self, element: Carrier) -> Attribute:
         """
-        Get the demand for steel.
+        Get the total steel demand.
 
-        This function retrieves the steel demand data for the specified element.
+        demandreductioncircularity: the demand is the total crude steel production,
+        constant over time and not split into primary and secondary steel. The split
+        follows from the scrap steel availability and the demand share of
+        secondary_steel_to_steel (JRC 2021).
         """
-        production, share = self._calculate_steel_demand(element)
-        yearly_variation = cast(pd.Series, share.stack())
-        yearly_variation.name = "demand_yearly_variation"
+        production = self._get_production(element)
         source = SourceInformation(
             description=(
                 "The steel demand is the 2020-2024 mean crude steel production per "
                 "node from British Geological Survey's World Mineral Production "
-                "2020-24, given as the default demand, times the yearly share of the "
-                "route as the yearly variation. The secondary share starts at the "
-                "2024 electric arc furnace share per node "
-                "(worldsteel; Global Iron and Steel Tracker for CH and NO) and is "
-                "interpolated linearly to its 2050 value, which is at least the "
-                "Material Economics end share (60%) at every node."
+                "2020-24, constant over time. It is not split into primary and "
+                "secondary steel: the split follows from the scrap steel "
+                "availability."
             ),
             metadata=self.metadata,
         )
         return element.demand.set_data(
             source=source,
-            df=production.to_frame("demand"),
+            df=production.to_frame(),
+            unit="tproduct/h",
+        )
+
+    # demandreductioncircularity: scrap steel availability
+    def get_scrap_steel_availability(self, element: Carrier) -> Attribute:
+        """
+        Get the import availability of scrap steel.
+
+        The scrap availability per country and year is the secondary steel share
+        of the JRC trajectory times the scrap input of the EAF, applied to the
+        total steel demand. This allows exactly the JRC secondary steel share.
+        """
+        jrc_dataset = cast(
+            CircularityDemandReductionScrapSteelJRC,
+            self.data["circularity_demand_reduction_scrap_steel_jrc"],
+        )
+        cappel_dataset = cast(
+            CircularityDemandReductionEAFCappel,
+            self.data["circularity_demand_reduction_EAF_cappel"],
+        )
+        years = list(element.settings.time.years)
+        share = jrc_dataset.get_secondary_steel_share(years)
+        scrap_input = cappel_dataset.get_scrap_steel_input()
+
+        # scrap per t steel demand = secondary steel share * scrap input,
+        # applied to the total steel demand of the steel carrier
+        production = self._get_production(element)
+        availability = (production * share.iloc[0] * scrap_input).to_frame(
+            "availability_import"
+        )
+
+        yearly_variation = share / share.iloc[0]
+        yearly_variation.name = "availability_import_yearly_variation"
+
+        source = SourceInformation(
+            description=(
+                "The scrap steel availability is the secondary steel share of "
+                f"the lower-bound JRC trajectory ({share.iloc[0]:.4f} in "
+                f"{years[0]}, {share.iloc[-1]:.4f} in {years[-1]}) times the "
+                f"EAF scrap input ({scrap_input} t/t, Cappel), applied to the "
+                "total steel demand (British Geological Survey 2020-2024 mean crude "
+                "steel production)."
+            ),
+            metadata=self.metadata,
+        )
+        return element.availability_import.set_data(
+            source=source,
+            df=availability,
             yearly_variations_df=yearly_variation,
             unit="tproduct/h",
         )
@@ -144,10 +186,11 @@ class SteelDemand(DatasetCollection):
                 f"Unexpected reference carrier '{ref_carrier}' for element "
                 f"'{element.name}'."
             )
-        production, share = self._calculate_steel_demand(
-            element.model.carriers[ref_carrier]
-        )
-        steel_demand = (production * share.iloc[:, 0]).to_frame(
+        carrier = element.model.carriers[ref_carrier]
+        share = self._get_secondary_steel_share(carrier)
+        if ref_carrier == "primary_steel":
+            share = 1 - share
+        steel_demand = (self._get_production(carrier) * share).to_frame(
             element.settings.time.reference_year - 1
         )
         capacity_addition = calculate_capacity_addition_from_cumulative(

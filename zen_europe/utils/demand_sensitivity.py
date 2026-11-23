@@ -15,12 +15,26 @@ FACTOR_HIGH_DEMAND_GENERIC = 1.25
 # carriers grouped by the economic sector they vary demand together with
 DEMAND_SENSITIVITY_SECTORS: dict[str, list[str]] = {
     "electricity_heat": ["electricity", "heat"],
-    "transport": ["passenger_mileage", "truck_mileage", "kerosene", "shipping"],
+    # "transport": ["passenger_mileage", "truck_mileage", "kerosene", "shipping"],
+    "transport": [
+        # demandreductioncircularity: the passenger transport demand sits on
+        # urban_transport and regional_transport (instead of passenger_mileage)
+        "urban_transport",
+        "regional_transport",
+        "truck_mileage",
+        "kerosene",
+        "shipping",
+    ],
     "industry": [
-        "primary_steel",
-        "secondary_steel",
-        "clinker",
-        "olefin",
+        # demandreductioncircularity: the steel demand sits on the steel carrier
+        "steel",
+        # demandreductioncircularity: the cement demand sits on concrete_use (instead of clinker)
+        "concrete_use",
+        # demandreductioncircularity: the olefin demand sits on plastic_use and
+        # non_plastic_olefins (instead of olefin)
+        "plastic_use",
+        "non_plastic_olefins",
+        # "olefin",
         "ammonia",
         "methanol",
     ],

@@ -115,6 +115,9 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             "clinker": cement_demand.to_frame(name="demand"),
             "primary_steel": steel_demand.to_frame(name="demand"),
             "secondary_steel": steel_demand.to_frame(name="demand"),
+            "steel": steel_demand.to_frame(name="demand"),  # demandreductioncircularity
+            # demandreductioncircularity: concrete use is derived from cement demand
+            "concrete_use": cement_demand.to_frame(name="demand"),
             "methanol": methanol_demand.to_frame(name="demand"),
             "glass": glass,
         }
@@ -153,6 +156,44 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             A float representing the clinker to cement ratio.
         """
         return 0.7
+
+    # demandreductioncircularity: new method, clinker_to_cement
+    def get_conversion_factor_clinker_to_cement(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of clinker_to_cement from the Aidres dataset.
+
+        CEM II cement contains 0.70 t of clinker per t of cement. There is no electricity
+        input: the AIDRES electricity use of 0.29 GJ per t of cement covers the
+        whole plant including cement grinding and is already in the cement kiln
+        (get_conversion_factor_cement_kiln in ClinkerData).
+
+        Returns:
+            Attribute: The conversion factor of clinker_to_cement.
+        """
+        attr = element.conversion_factor
+        clinker_ratio = self.get_CEM2_clinker_ratio()
+        attr.set_data(
+            default_value=[
+                {
+                    "clinker": {
+                        "default_value": clinker_ratio,
+                        "unit": "tproduct/tproduct",
+                    }
+                },
+            ],
+            source=SourceInformation(
+                description=(
+                    f"Clinker to cement needs {clinker_ratio} t of clinker per t of "
+                    "CEM II cement, based on the work of Aidres et al. (2023). The "
+                    "electricity use of the whole plant (0.29 GJ per t of cement) "
+                    "is in the cement kiln, so it is not counted here again."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
 
     def get_energy_density_methanol(self) -> float:
         """
@@ -240,6 +281,84 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
                 description=(
                     f"The specific capital expenditure (capex) for {element.name} "
                     "technologies is based on the work of Aidres et al. (2023)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+        # demandreductioncircularity: new method, polymerisation
+
+    def get_conversion_factor_polymerisation(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of polymerisation (olefin to plastic).
+
+        Electricity and heat follow the Aidres reference route for polyethylene
+        (Table 34, (NG) PE-REF: 0.518 GJ electricity (thesis Table 3.3, within the AIDRES PE range 0.49-0.52 GJ/t) and 0.29 GJ natural gas.
+         One ton of olefin per ton of plastic is an assumption.
+
+        Returns:
+            Attribute: The conversion factor of polymerisation.
+        """
+        electricity = 0.518 / (
+            Constants.GJ_PER_MWH * 1000
+        )  # GWh/t, = 0.144 MWh/t (thesis Table 3.3, AIDRES PE range 0.49-0.52 GJ/t)
+        heat = 0.29 / (Constants.GJ_PER_MWH * 1000)  # GWh/t, Table 34 (natural gas)
+        attr = element.conversion_factor
+        attr.set_data(
+            default_value=[
+                {"olefin": {"default_value": 1.0, "unit": "tproduct/tproduct"}},
+                {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
+                {"heat": {"default_value": heat, "unit": "GWh/tproduct"}},
+            ],
+            source=SourceInformation(
+                description=(
+                    "Polymerisation needs 0.49 GJ of electricity and 0.29 GJ of "
+                    "natural gas (modelled as heat) per t of plastic, from the "
+                    "Aidres reference route for polyethylene (Table 34, PE-REF), "
+                    "and one t of olefin per t of plastic  "
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+        # demandreductioncircularity: new method, polymerisation
+
+    def get_capex_specific_polymerisation(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the specific capex of polymerisation from the Aidres dataset.
+
+        Polyethylene plant of 118.44 MEuro (Table 30, money year 2007) that
+        produces 25 t PE/h, inflated to the price year with the ECB inflation
+        rate. The capex is taken per t of plastic output, the unit of the
+        polymerisation capacity (Aidres gives the plant size also as 34,247 kg/h
+        olefin-equivalent, which does not fit the 1:1 olefin-to-plastic factor).
+
+        Returns:
+            Attribute: The specific capex in Euro/(t plastic/h).
+        """
+        capex_total = 118.44 * 1e6  # Euro, Table 30, polyethylene
+        capacity = 25000  # kg PE/h (plant output), Table 30
+        money_year = 2007
+        capex_specific_value = capex_total / capacity * 1000  # Euro/(t/h)
+        inflation = ECBInflation(source_path=self.source_path).get_inflation_rate(
+            base_year=money_year,
+            target_year=element.settings.time.price_year,
+        )
+        attr = element.capex_specific_conversion
+        attr.set_data(
+            default_value=capex_specific_value * inflation,
+            unit="Euro/(tproduct/h)",
+            source=SourceInformation(
+                description=(
+                    "The specific capex of polymerisation is the Aidres "
+                    "polyethylene plant (118.44 MEuro, money year 2007) per t of "
+                    "plastic output (25 t PE/h), inflated to the price year "
+                    "(Aidres et al. 2023)."
                 ),
                 metadata=self.metadata,
             ),

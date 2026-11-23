@@ -5,15 +5,25 @@ source_path: "./data/raw_data"
 # set_nodes. settings that are not listed keep ZEN-garden's defaults.
 system:
   conduct_time_series_aggregation: true
-  aggregated_time_steps_per_year: 50
+  aggregated_time_steps_per_year: 30  # demandreductioncircularity: 30 representative time steps
   use_rolling_horizon: false
+
+# demandreductioncircularity: ZEN-garden plugin with the share constraints
+# (demand_share_min/max and input_share_min/max), from zen_garden_plugins
+plugins:
+  tech_share_limits:
+    include_demand_share: true
+    include_input_share: true
 
 # dataset-specific, type-checked settings (see zen_europe/settings/).
 # their defaults live in the category classes, so only overrides belong here.
 # a setting that controls a system value (e.g. region.set_nodes) is set here
 # and not under `system:` above; structure.* replaces the old `elements:`
 # block for the same reason.
-settings: {}
+settings:
+  # demandreductioncircularity: 2022-2050 in two-year steps (15 years)
+  time:
+    interval_between_years: 2
 
 # settings that go into the energy_system folder
 energy_system:
@@ -26,6 +36,8 @@ energy_system:
       - megaEuro
       - kilotCO2
       - megavkm
+      # demandreductioncircularity: passenger transport in passenger-km
+      - megapkm
       - megatkm
       - ktproduct
     definitions:
@@ -44,6 +56,13 @@ energy_system:
         aliases:
           - vehicle_km
           - vehicle_kilometer
+      # demandreductioncircularity: passenger-km (urban and regional passenger
+      # transport, cars, buses, trams/metros and trains)
+      pkm:
+        dimension: passenger_mileage
+        aliases:
+          - passenger_km
+          - passenger_kilometer
       tkm:
         dimension: tonne_mileage
         aliases:
