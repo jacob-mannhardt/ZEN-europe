@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_li import (  # noqa: E501
-    CircularityDemandReductionConcreteLi,
+from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
+    ConcreteCompositionLi,
 )
 
 
@@ -76,7 +76,7 @@ class ConcreteFineCollection(ConversionTechnology):
         The fines are the cement fraction of the concrete waste, so about 7.27 t
         of concrete waste give one ton of fines.
         """
-        li_dataset = CircularityDemandReductionConcreteLi(source_path=self.source_path)
+        li_dataset = ConcreteCompositionLi(source_path=self.source_path)
         waste = li_dataset.get_concrete_per_cement()
         attr = self.conversion_factor
         attr.set_data(

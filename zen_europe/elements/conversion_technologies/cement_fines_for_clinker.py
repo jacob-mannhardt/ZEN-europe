@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_fines_cembureau import (  # noqa: E501
-    CircularityDemandReductionCementFinesCembureau,
+from zen_europe.datasets.datasets.technology.cement_fines_cembureau import (
+    CementFinesCembureau,
 )
 
 
@@ -76,7 +76,5 @@ class CementFinesForClinker(ConversionTechnology):
         Return the conversion factor of cement fines for clinker.
 
         """
-        cembureau_dataset = CircularityDemandReductionCementFinesCembureau(
-            source_path=self.source_path
-        )
+        cembureau_dataset = CementFinesCembureau(source_path=self.source_path)
         return cembureau_dataset.get_conversion_factor_cement_fines_for_clinker(self)

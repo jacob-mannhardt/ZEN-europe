@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_passenger_transport import (  # noqa: E501
-    CircularityDemandReductionPassengerTransport,
+from zen_europe.datasets.dataset_collections.urban_regional_transport_demand import (
+    UrbanRegionalTransportDemand,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     COMPACT_CITIES,
@@ -124,7 +124,7 @@ class CarPassengerMileageToUrban(ConversionTechnology):
 
     def _compact_cities_share(self, attr: Attribute) -> Attribute:
         """Add the compact cities scenario to a demand share attribute."""
-        passenger_transport = CircularityDemandReductionPassengerTransport(
+        passenger_transport = UrbanRegionalTransportDemand(
             self.settings, self.source_path
         )
         if self.settings.scenario.circularity_demand_reduction:

@@ -21,15 +21,15 @@ from zen_creator.utils.attribute import SourceInformation
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_scrap_steel_jrc import (  # noqa: E501
-    CircularityDemandReductionScrapSteelJRC,  # demandreductioncircularity
-)
 from zen_europe.datasets.datasets.carrier.manual_steel_demand import (
     GlobalIronSteelTracker,
     WorldSteelInFigures2025,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_EAF_cappel import (  # noqa: E501
-    CircularityDemandReductionEAFCappel,  # demandreductioncircularity
+from zen_europe.datasets.datasets.carrier.secondary_steel_share_jrc import (
+    SecondarySteelShareJRC,  # demandreductioncircularity
+)
+from zen_europe.datasets.datasets.technology.EAF_cappel import (
+    EAFCappel,  # demandreductioncircularity
 )
 from zen_europe.utils.constants import Constants
 
@@ -53,12 +53,8 @@ class SteelDemand(DatasetCollection):
             "worldsteel_2025": WorldSteelInFigures2025(self.source_path),
             "global_iron_steel_tracker": GlobalIronSteelTracker(self.source_path),
             # demandreductioncircularity: sources for the scrap steel availability
-            "circularity_demand_reduction_scrap_steel_jrc": (
-                CircularityDemandReductionScrapSteelJRC(self.source_path)
-            ),
-            "circularity_demand_reduction_EAF_cappel": (
-                CircularityDemandReductionEAFCappel(self.source_path)
-            ),
+            "secondary_steel_share_jrc": (SecondarySteelShareJRC(self.source_path)),
+            "EAF_cappel": (EAFCappel(self.source_path)),
         }
 
     def _get_production(self, element: Carrier) -> pd.Series:
@@ -125,12 +121,12 @@ class SteelDemand(DatasetCollection):
         total steel demand. This allows exactly the JRC secondary steel share.
         """
         jrc_dataset = cast(
-            CircularityDemandReductionScrapSteelJRC,
-            self.data["circularity_demand_reduction_scrap_steel_jrc"],
+            SecondarySteelShareJRC,
+            self.data["secondary_steel_share_jrc"],
         )
         cappel_dataset = cast(
-            CircularityDemandReductionEAFCappel,
-            self.data["circularity_demand_reduction_EAF_cappel"],
+            EAFCappel,
+            self.data["EAF_cappel"],
         )
         years = list(element.settings.time.years)
         share = jrc_dataset.get_secondary_steel_share(years)

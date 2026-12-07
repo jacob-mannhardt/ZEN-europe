@@ -9,8 +9,8 @@ if TYPE_CHECKING:
 import pandas as pd
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_scrap_steel_jrc import (  # noqa: E501
-    CircularityDemandReductionScrapSteelJRC,  # demandreductioncircularity
+from zen_europe.datasets.datasets.carrier.secondary_steel_share_jrc import (
+    SecondarySteelShareJRC,  # demandreductioncircularity
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,  # demandreductioncircularity
@@ -99,9 +99,7 @@ class SecondarySteelToSteel(ConversionTechnology):
 
         Industrial circular push: no minimum share (thesis Table 3.6).
         """
-        jrc_dataset = CircularityDemandReductionScrapSteelJRC(
-            source_path=self.model.source_path
-        )
+        jrc_dataset = SecondarySteelShareJRC(source_path=self.model.source_path)
         attr = jrc_dataset.get_demand_share(self, self.demand_share_min)  # type: ignore[attr-defined]
         assert attr.df is not None
         if self.settings.scenario.circularity_demand_reduction:
@@ -121,9 +119,7 @@ class SecondarySteelToSteel(ConversionTechnology):
         Industrial circular push: no maximum share (thesis Table 3.6); the split
         is then limited by the scrap availability only.
         """
-        jrc_dataset = CircularityDemandReductionScrapSteelJRC(
-            source_path=self.model.source_path
-        )
+        jrc_dataset = SecondarySteelShareJRC(source_path=self.model.source_path)
         attr = jrc_dataset.get_demand_share(self, self.demand_share_max)  # type: ignore[attr-defined]
         assert attr.df is not None
         if self.settings.scenario.circularity_demand_reduction:

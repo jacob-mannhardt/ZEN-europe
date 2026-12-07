@@ -12,8 +12,8 @@ from zen_creator import (
     Scenario,
 )
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
-    CircularityDemandReductionPublicTransport,
+from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
+    PublicTransportVehicles,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     EFFICIENCY_IMPROVEMENTS,
@@ -63,7 +63,7 @@ class Train(ConversionTechnology):
         Sets the lifetime of train.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_lifetime(element=self)
 
     def _set_conversion_factor(self) -> Attribute:
@@ -71,7 +71,7 @@ class Train(ConversionTechnology):
         Return the conversion factor of train and its efficiency scenario.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
         if self.settings.scenario.circularity_demand_reduction:
             attr.add_scenarios(
@@ -90,7 +90,7 @@ class Train(ConversionTechnology):
         Sets the specific conversion CAPEX of train.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_capex_specific_conversion(element=self)
 
     def _set_opex_specific_variable(self) -> Attribute:
@@ -98,7 +98,7 @@ class Train(ConversionTechnology):
         Sets the specific variable OPEX of train.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_opex_specific_variable(element=self)
 
     def _set_opex_specific_fixed(self) -> Attribute:
@@ -106,5 +106,5 @@ class Train(ConversionTechnology):
         Sets the specific fixed OPEX of train.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_opex_specific_fixed(element=self)

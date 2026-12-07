@@ -30,17 +30,17 @@ from zen_europe.datasets.datasets.carrier.aidres import Aidres
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_li import (  # noqa: E501
-    CircularityDemandReductionConcreteLi,  # demandreductioncircularity
+from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
+    ConcreteCompositionLi,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_moreno_juez import (  # noqa: E501
-    CircularityDemandReductionCementRecyclingMorenoJuez,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.cement_recycling_moreno_juez import (
+    CementRecyclingMorenoJuez,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_van_ekenstein import (  # noqa: E501
-    CircularityDemandReductionCementRecyclingVanEkenstein,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.cement_recycling_van_ekenstein import (
+    CementRecyclingVanEkenstein,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_to_concrete_mpa import (  # noqa: E501
-    CircularityDemandReductionCementToConcreteMPA,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.cement_to_concrete_mpa import (
+    CementToConcreteMPA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.ecra_technology_papers import (
     ECRATechnologyPapers,
@@ -67,17 +67,13 @@ class ClinkerData(DatasetCollection):
             "material_economics": MaterialEconomics(self.source_path),
             "ecra_technology_papers": ECRATechnologyPapers(self.source_path),
             # demandreductioncircularity: datasets of the concrete chain
-            "circularity_demand_reduction_concrete_li": (
-                CircularityDemandReductionConcreteLi(self.source_path)
+            "concrete_composition_li": (ConcreteCompositionLi(self.source_path)),
+            "cement_to_concrete_mpa": (CementToConcreteMPA(self.source_path)),
+            "cement_recycling_van_ekenstein": (
+                CementRecyclingVanEkenstein(self.source_path)
             ),
-            "circularity_demand_reduction_cement_to_concrete_mpa": (
-                CircularityDemandReductionCementToConcreteMPA(self.source_path)
-            ),
-            "circularity_demand_reduction_cement_recycling_van_ekenstein": (
-                CircularityDemandReductionCementRecyclingVanEkenstein(self.source_path)
-            ),
-            "circularity_demand_reduction_cement_recycling_moreno_juez": (
-                CircularityDemandReductionCementRecyclingMorenoJuez(self.source_path)
+            "cement_recycling_moreno_juez": (
+                CementRecyclingMorenoJuez(self.source_path)
             ),
         }
 
@@ -376,8 +372,8 @@ class ClinkerData(DatasetCollection):
         """
         aidres_dataset = cast(Aidres, self.data["aidres"])
         li_dataset = cast(
-            CircularityDemandReductionConcreteLi,
-            self.data["circularity_demand_reduction_concrete_li"],
+            ConcreteCompositionLi,
+            self.data["concrete_composition_li"],
         )
         # _calculate_clinker_demand gives clinker, so divide by the clinker ratio
         cement_demand = (
@@ -414,12 +410,12 @@ class ClinkerData(DatasetCollection):
         """
         attr = element.conversion_factor
         li_dataset = cast(
-            CircularityDemandReductionConcreteLi,
-            self.data["circularity_demand_reduction_concrete_li"],
+            ConcreteCompositionLi,
+            self.data["concrete_composition_li"],
         )
         mpa_dataset = cast(
-            CircularityDemandReductionCementToConcreteMPA,
-            self.data["circularity_demand_reduction_cement_to_concrete_mpa"],
+            CementToConcreteMPA,
+            self.data["cement_to_concrete_mpa"],
         )
         cement = li_dataset.get_cement_per_concrete()
         electricity = mpa_dataset.get_electricity_per_concrete()
@@ -452,12 +448,12 @@ class ClinkerData(DatasetCollection):
         """
         attr = element.conversion_factor
         van_ekenstein_dataset = cast(
-            CircularityDemandReductionCementRecyclingVanEkenstein,
-            self.data["circularity_demand_reduction_cement_recycling_van_ekenstein"],
+            CementRecyclingVanEkenstein,
+            self.data["cement_recycling_van_ekenstein"],
         )
         moreno_juez_dataset = cast(
-            CircularityDemandReductionCementRecyclingMorenoJuez,
-            self.data["circularity_demand_reduction_cement_recycling_moreno_juez"],
+            CementRecyclingMorenoJuez,
+            self.data["cement_recycling_moreno_juez"],
         )
         waste = van_ekenstein_dataset.get_concrete_waste_per_cement()
         electricity = moreno_juez_dataset.get_electricity_per_cement()

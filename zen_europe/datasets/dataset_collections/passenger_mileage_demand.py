@@ -24,8 +24,8 @@ from zen_europe.datasets.datasets.carrier.ssb_road_traffic import SSBRoadTraffic
 from zen_europe.datasets.datasets.carrier.standard_load_profiles import (
     StandardLoadProfiles,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (  # noqa: E501
-    CircularityDemandReductionCarOccupancyKBA,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
+    CarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.utils.constants import Constants
 
@@ -53,9 +53,7 @@ class PassengerMileageDemand(DatasetCollection):
             "ssb_road_traffic": SSBRoadTraffic(self.source_path),
             "standard_load_profiles": StandardLoadProfiles(self.source_path),
             # demandreductioncircularity: car occupancy, vehicle-km to passenger-km
-            "car_occupancy": CircularityDemandReductionCarOccupancyKBA(
-                self.source_path
-            ),
+            "car_occupancy": CarOccupancyKBA(self.source_path),
         }
 
     def _get_hourly_demand(self, element: Carrier) -> pd.DataFrame:
@@ -147,9 +145,7 @@ class PassengerMileageDemand(DatasetCollection):
         )
         total_demand = total_demand.loc[element.model.config.system.set_nodes]
         # demandreductioncircularity: from vehicle-km to passenger-km
-        occupancy = cast(
-            CircularityDemandReductionCarOccupancyKBA, self.data["car_occupancy"]
-        ).get_occupancy()
+        occupancy = cast(CarOccupancyKBA, self.data["car_occupancy"]).get_occupancy()
         total_demand = total_demand * occupancy
         total_demand.index.name = "node"
         total_demand.name = "demand"

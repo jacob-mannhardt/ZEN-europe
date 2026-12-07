@@ -9,8 +9,8 @@ if TYPE_CHECKING:
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_passenger_transport import (  # noqa: E501
-    CircularityDemandReductionPassengerTransport,
+from zen_europe.datasets.dataset_collections.urban_regional_transport_demand import (
+    UrbanRegionalTransportDemand,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     demand_reduction_scenarios,
@@ -35,7 +35,7 @@ class RegionalTransport(Carrier):
         Return the hourly demand of regional_transport.
 
         """
-        passenger_transport = CircularityDemandReductionPassengerTransport(
+        passenger_transport = UrbanRegionalTransportDemand(
             self.settings, self.source_path
         )
         attr = passenger_transport.get_demand(self)

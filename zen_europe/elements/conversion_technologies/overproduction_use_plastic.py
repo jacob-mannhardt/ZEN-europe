@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_plastics_europe import (  # noqa: E501
-    CircularityDemandReductionPlasticWastePlasticsEurope,
+from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
+    PlasticWastePlasticsEurope,
 )
 
 
@@ -69,7 +69,5 @@ class OverproductionUsePlastic(ConversionTechnology):
         Return the conversion factor of overproduction and use of plastic.
 
         """
-        plastics_europe = CircularityDemandReductionPlasticWastePlasticsEurope(
-            source_path=self.source_path
-        )
+        plastics_europe = PlasticWastePlasticsEurope(source_path=self.source_path)
         return plastics_europe.get_conversion_factor_overproduction_use_plastic(self)

@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_passenger_transport import (  # noqa: E501
-    CircularityDemandReductionPassengerTransport,
+from zen_europe.datasets.dataset_collections.urban_regional_transport_demand import (
+    UrbanRegionalTransportDemand,
 )
 
 
@@ -104,7 +104,7 @@ class TrainPassengerMileageToRegional(ConversionTechnology):
         Return the minimum share of this mode in its passenger transport demand:
         its 2019 modal share - 10%.
         """
-        passenger_transport = CircularityDemandReductionPassengerTransport(
+        passenger_transport = UrbanRegionalTransportDemand(
             self.settings, self.source_path
         )
         return passenger_transport.get_demand_share(self, self.demand_share_min, "min")  # type: ignore[attr-defined]
@@ -114,7 +114,7 @@ class TrainPassengerMileageToRegional(ConversionTechnology):
         Return the maximum share of this mode in its passenger transport demand:
         its 2019 modal share + 10%.
         """
-        passenger_transport = CircularityDemandReductionPassengerTransport(
+        passenger_transport = UrbanRegionalTransportDemand(
             self.settings, self.source_path
         )
         attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")  # type: ignore[attr-defined]

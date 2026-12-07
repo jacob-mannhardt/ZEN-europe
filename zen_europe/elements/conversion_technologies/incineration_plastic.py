@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_incineration_plastic_eunomia import (  # noqa: E501
-    CircularityDemandReductionIncinerationPlasticEunomia,
+from zen_europe.datasets.datasets.technology.incineration_plastic_eunomia import (
+    IncinerationPlasticEunomia,
 )
 
 
@@ -49,10 +49,8 @@ class IncinerationPlastic(ConversionTechnology):
 
     # ---------- Required methods that are called during object build ----------
 
-    def _eunomia(self) -> CircularityDemandReductionIncinerationPlasticEunomia:
-        return CircularityDemandReductionIncinerationPlasticEunomia(
-            source_path=self.source_path
-        )
+    def _eunomia(self) -> IncinerationPlasticEunomia:
+        return IncinerationPlasticEunomia(source_path=self.source_path)
 
     def _set_lifetime(self) -> Attribute:
         """

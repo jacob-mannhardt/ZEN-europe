@@ -14,17 +14,17 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_plastics_europe import (  # noqa: E501
-    CircularityDemandReductionPlasticWastePlasticsEurope,
+from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
+    PlasticWastePlasticsEurope,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_saputra_lase import (  # noqa: E501
-    CircularityDemandReductionPlasticWasteSaputraLase,
+from zen_europe.datasets.datasets.carrier.plastic_waste_saputra_lase import (
+    PlasticWasteSaputraLase,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_garcia_gutierrez import (  # noqa: E501
-    CircularityDemandReductionChemicalRecyclingPlasticGarciaGutierrez,
+from zen_europe.datasets.datasets.technology.chemical_recycling_plastic_garcia_gutierrez import (  # noqa: E501
+    ChemicalRecyclingPlasticGarciaGutierrez,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_stallkamp import (  # noqa: E501
-    CircularityDemandReductionChemicalRecyclingPlasticStallkamp,
+from zen_europe.datasets.datasets.technology.chemical_recycling_plastic_stallkamp import (  # noqa: E501
+    ChemicalRecyclingPlasticStallkamp,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,
@@ -70,10 +70,8 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
 
     def _costs(
         self,
-    ) -> CircularityDemandReductionChemicalRecyclingPlasticGarciaGutierrez:
-        return CircularityDemandReductionChemicalRecyclingPlasticGarciaGutierrez(
-            source_path=self.source_path
-        )
+    ) -> ChemicalRecyclingPlasticGarciaGutierrez:
+        return ChemicalRecyclingPlasticGarciaGutierrez(source_path=self.source_path)
 
     def _set_lifetime(self) -> Attribute:
         """
@@ -94,7 +92,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
         Return the conversion factor of chemical recycling.
 
         """
-        stallkamp_dataset = CircularityDemandReductionChemicalRecyclingPlasticStallkamp(
+        stallkamp_dataset = ChemicalRecyclingPlasticStallkamp(
             source_path=self.source_path
         )
         return stallkamp_dataset.get_conversion_factor(self)
@@ -128,12 +126,8 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
 
         Reference: 0. Industrial circular push: at least 19%.
         """
-        today = CircularityDemandReductionPlasticWastePlasticsEurope(
-            source_path=self.source_path
-        )
-        improved = CircularityDemandReductionPlasticWasteSaputraLase(
-            source_path=self.source_path
-        )
+        today = PlasticWastePlasticsEurope(source_path=self.source_path)
+        improved = PlasticWasteSaputraLase(source_path=self.source_path)
         share = today.get_recycling_share(self.name)
         share_s2 = improved.get_recycling_share(self.name)
         attr = self.input_share_min  # type: ignore[attr-defined]
@@ -175,9 +169,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
         Reference: 0 (route disabled). Industrial circular push: no upper limit
         (share 1), as in the model input of the thesis.
         """
-        today = CircularityDemandReductionPlasticWastePlasticsEurope(
-            source_path=self.source_path
-        )
+        today = PlasticWastePlasticsEurope(source_path=self.source_path)
         share = today.get_recycling_share(self.name)
         attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(

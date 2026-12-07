@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, cast
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
-    CircularityDemandReductionPublicTransport,  # demandreductioncircularity
-)
 from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
+)
+from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
+    PublicTransportVehicles,  # demandreductioncircularity
 )
 from zen_europe.datasets.dataset_collections.truck_mileage_demand import (
     TruckMileageDemand,
@@ -15,8 +15,8 @@ from zen_europe.datasets.datasets.carrier.eurostat import Eurostat
 from zen_europe.datasets.datasets.carrier.statistical_pocketbook_transport import (
     StatisticalPocketbookTransport,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (  # noqa: E501
-    CircularityDemandReductionCarOccupancyKBA,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
+    CarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.passenger_cars_cox import PassengerCarsCox
 from zen_europe.datasets.datasets.technology.truck_technologies_icct import (
@@ -117,12 +117,8 @@ class ExistingVehicleCapacity(DatasetCollection):
             "statistical_pocketbook_transport": StatisticalPocketbookTransport(
                 self.settings, self.source_path
             ),
-            "car_occupancy": CircularityDemandReductionCarOccupancyKBA(
-                self.source_path
-            ),
-            "public_transport": CircularityDemandReductionPublicTransport(
-                self.source_path
-            ),
+            "car_occupancy": CarOccupancyKBA(self.source_path),
+            "public_transport": PublicTransportVehicles(self.source_path),
         }
 
     def _get_capacity_scaling(self, element: ConversionTechnology) -> pd.Series:
@@ -353,9 +349,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         demandreductioncircularity: the CAPEX per average output of one bus, divided
         by the ratio of the capacity to the average output.
         """
-        public_transport = cast(
-            CircularityDemandReductionPublicTransport, self.data["public_transport"]
-        )
+        public_transport = cast(PublicTransportVehicles, self.data["public_transport"])
         attr = public_transport.get_capex_specific_conversion(element)
         return self._per_capacity(element, attr)
 
@@ -365,9 +359,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         demandreductioncircularity: the fixed OPEX per average output of one bus,
         divided by the ratio of the capacity to the average output.
         """
-        public_transport = cast(
-            CircularityDemandReductionPublicTransport, self.data["public_transport"]
-        )
+        public_transport = cast(PublicTransportVehicles, self.data["public_transport"])
         attr = public_transport.get_opex_specific_fixed(element)
         return self._per_capacity(element, attr)
 
@@ -540,9 +532,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         scaling = self._get_capacity_scaling(element).dropna()
         # demandreductioncircularity: per passenger-km per hour instead of per
         # vehicle-km per hour
-        occupancy = cast(
-            CircularityDemandReductionCarOccupancyKBA, self.data["car_occupancy"]
-        ).get_occupancy()
+        occupancy = cast(CarOccupancyKBA, self.data["car_occupancy"]).get_occupancy()
         capex = cars.get_cost(element, "capex")
 
         df: pd.DataFrame | pd.Series | None

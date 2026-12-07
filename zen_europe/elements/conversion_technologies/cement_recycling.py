@@ -16,14 +16,14 @@ from zen_creator import (
 )
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_cordis import (  # noqa: E501
-    CircularityDemandReductionCementRecyclingCORDIS,
+from zen_europe.datasets.datasets.technology.cement_recycling_cordis import (
+    CementRecyclingCORDIS,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_kulisch import (  # noqa: E501
-    CircularityDemandReductionCementRecyclingKulisch,
+from zen_europe.datasets.datasets.technology.cement_recycling_kulisch import (
+    CementRecyclingKulisch,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_wits import (  # noqa: E501
-    CircularityDemandReductionCementRecyclingWITS,
+from zen_europe.datasets.datasets.technology.cement_recycling_wits import (
+    CementRecyclingWITS,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,
@@ -94,9 +94,7 @@ class CementRecycling(ConversionTechnology):
         Sets the specific capex of cement recycling.
 
         """
-        cordis_dataset = CircularityDemandReductionCementRecyclingCORDIS(
-            source_path=self.source_path
-        )
+        cordis_dataset = CementRecyclingCORDIS(source_path=self.source_path)
         return cordis_dataset.get_capex_specific_cement_recycling(self)
 
     def _set_opex_specific_variable(self) -> Attribute:
@@ -104,9 +102,7 @@ class CementRecycling(ConversionTechnology):
         Sets the specific variable opex of cement recycling.
 
         """
-        wits_dataset = CircularityDemandReductionCementRecyclingWITS(
-            source_path=self.source_path
-        )
+        wits_dataset = CementRecyclingWITS(source_path=self.source_path)
         return wits_dataset.get_opex_specific_variable_cement_recycling(self)
 
     # demand_share_* and input_share_* are defined in the ZEN-creator branch
@@ -136,9 +132,7 @@ class CementRecycling(ConversionTechnology):
                 ),
             ),
         )
-        kulisch_dataset = CircularityDemandReductionCementRecyclingKulisch(
-            source_path=self.source_path
-        )
+        kulisch_dataset = CementRecyclingKulisch(source_path=self.source_path)
         share = kulisch_dataset.get_recoverable_share()
         if self.settings.scenario.circularity_demand_reduction:
             attr.add_scenarios(

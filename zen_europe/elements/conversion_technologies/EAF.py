@@ -12,8 +12,8 @@ from zen_europe.datasets.dataset_collections.steel_process_emissions import (
 from zen_europe.datasets.datasets.technology.agora_industry_steel import (
     AgoraIndustrySteel,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_EAF_cappel import (  # noqa: E501
-    CircularityDemandReductionEAFCappel,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.EAF_cappel import (
+    EAFCappel,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.steel_technologies_woertler import (
     SteelTechnologiesWoertler,
@@ -92,9 +92,7 @@ class EAF(ConversionTechnology):
         waste_heat_dataset = IndustrialWasteHeat(self.settings, self.source_path)
         attr = waste_heat_dataset.get_conversion_factor_steel(self)
         # demandreductioncircularity: add scrap steel input to the Agora inputs
-        cappel_dataset = CircularityDemandReductionEAFCappel(
-            source_path=self.source_path
-        )
+        cappel_dataset = EAFCappel(source_path=self.source_path)
         attr = cappel_dataset.add_scrap_steel_to_conversion_factor(attr)
         # demandreductioncircularity: efficiency improvements, -15% electricity
         if self.settings.scenario.circularity_demand_reduction:

@@ -14,14 +14,14 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_plastics_europe import (  # noqa: E501
-    CircularityDemandReductionPlasticWastePlasticsEurope,
+from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
+    PlasticWastePlasticsEurope,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_saputra_lase import (  # noqa: E501
-    CircularityDemandReductionPlasticWasteSaputraLase,
+from zen_europe.datasets.datasets.carrier.plastic_waste_saputra_lase import (
+    PlasticWasteSaputraLase,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_mechanical_recycling_plastic_larrain import (  # noqa: E501
-    CircularityDemandReductionMechanicalRecyclingPlasticLarrain,
+from zen_europe.datasets.datasets.technology.mechanical_recycling_plastic_larrain import (  # noqa: E501
+    MechanicalRecyclingPlasticLarrain,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,
@@ -65,10 +65,8 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
 
     # ---------- Required methods that are called during object build ----------
 
-    def _larrain(self) -> CircularityDemandReductionMechanicalRecyclingPlasticLarrain:
-        return CircularityDemandReductionMechanicalRecyclingPlasticLarrain(
-            source_path=self.source_path
-        )
+    def _larrain(self) -> MechanicalRecyclingPlasticLarrain:
+        return MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
 
     def _set_lifetime(self) -> Attribute:
         """
@@ -122,12 +120,8 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         Reference: 26.8% (min = max, today's share kept constant). Industrial
         circular push: at least 46%.
         """
-        today = CircularityDemandReductionPlasticWastePlasticsEurope(
-            source_path=self.source_path
-        )
-        improved = CircularityDemandReductionPlasticWasteSaputraLase(
-            source_path=self.source_path
-        )
+        today = PlasticWastePlasticsEurope(source_path=self.source_path)
+        improved = PlasticWasteSaputraLase(source_path=self.source_path)
         share = today.get_recycling_share(self.name)
         share_s2 = improved.get_recycling_share(self.name)
         attr = self.input_share_min  # type: ignore[attr-defined]
@@ -170,9 +164,7 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         Reference: 26.8% (min = max). Industrial circular push: no upper limit
         (share 1), as in the model input of the thesis.
         """
-        today = CircularityDemandReductionPlasticWastePlasticsEurope(
-            source_path=self.source_path
-        )
+        today = PlasticWastePlasticsEurope(source_path=self.source_path)
         share = today.get_recycling_share(self.name)
         attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(

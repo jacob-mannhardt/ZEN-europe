@@ -14,14 +14,14 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
-    CircularityDemandReductionPublicTransport,
-)
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
 from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
+)
+from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
+    PublicTransportVehicles,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     EFFICIENCY_IMPROVEMENTS,
@@ -71,7 +71,7 @@ class Bus_BEV(ConversionTechnology):
         Sets the lifetime of bus_BEV.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_lifetime(element=self)
 
     def _set_conversion_factor(self) -> Attribute:
@@ -79,7 +79,7 @@ class Bus_BEV(ConversionTechnology):
         Return the conversion factor of bus_BEV and its efficiency scenario.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
         if self.settings.scenario.circularity_demand_reduction:
             attr.add_scenarios(
@@ -108,7 +108,7 @@ class Bus_BEV(ConversionTechnology):
         Sets the specific variable OPEX of bus_BEV.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
+        public_transport = PublicTransportVehicles(self.source_path)
         return public_transport.get_opex_specific_variable(element=self)
 
     def _set_opex_specific_fixed(self) -> Attribute:

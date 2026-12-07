@@ -11,8 +11,8 @@ from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
 from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (  # noqa: E501
-    CircularityDemandReductionCarOccupancyKBA,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
+    CarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.passenger_cars_cox import PassengerCarsCox
 
@@ -89,7 +89,7 @@ class BEV(ConversionTechnology):
         passenger_cars = PassengerCarsCox(source_path=self.source_path)
         attr = passenger_cars.get_conversion_factor(element=self)
         # demandreductioncircularity: per passenger-km
-        occupancy = CircularityDemandReductionCarOccupancyKBA(self.source_path)
+        occupancy = CarOccupancyKBA(self.source_path)
         attr = occupancy.convert_to_pkm(attr)
         # demandreductioncircularity: efficiency improvements scenario, powertrain
         # efficiency
@@ -113,7 +113,7 @@ class BEV(ConversionTechnology):
         passenger_cars = PassengerCarsCox(source_path=self.source_path)
         attr = passenger_cars.get_opex_specific_variable(element=self)
         # demandreductioncircularity: per passenger-km
-        occupancy = CircularityDemandReductionCarOccupancyKBA(self.source_path)
+        occupancy = CarOccupancyKBA(self.source_path)
         return occupancy.convert_to_pkm(attr)
 
     def _set_capex_specific_conversion(self) -> Attribute:

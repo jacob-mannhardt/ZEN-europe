@@ -18,5 +18,5 @@ def test_concrete_demand_cites_only_the_datasets_read(model: Model) -> None:
     assert set(source.cited_metadata) == {
         "aidres",
         "british_geological_survey",
-        "circularity_demand_reduction_concrete_li",
+        "concrete_composition_li",
     }

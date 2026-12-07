@@ -20,13 +20,13 @@ from zen_creator.utils.attribute import SourceInformation
 from zen_creator.utils.settings import Settings
 
 from zen_europe.datasets.datasets.carrier.aidres import Aidres
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_use_oecd import (  # noqa: E501
-    CircularityDemandReductionPlasticUseOECD,  # demandreductioncircularity
-)
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_use_world_population_review import (  # noqa: E501
-    CircularityDemandReductionPlasticUseWorldPopulationReview,
-)
 from zen_europe.datasets.datasets.carrier.eurostat import Eurostat
+from zen_europe.datasets.datasets.carrier.plastic_use_growth_oecd import (
+    PlasticUseGrowthOECD,  # demandreductioncircularity
+)
+from zen_europe.datasets.datasets.carrier.plastic_use_world_population_review import (
+    PlasticUseWorldPopulationReview,
+)
 from zen_europe.utils.constants import Constants
 
 
@@ -49,14 +49,10 @@ class OlefinDemand(DatasetCollection):
             "aidres": Aidres(self.source_path),
             "eurostat": Eurostat(source_path=self.source_path, settings=self.settings),
             # demandreductioncircularity: datasets of the plastics chain
-            "circularity_demand_reduction_plastic_use_world_population_review": (
-                CircularityDemandReductionPlasticUseWorldPopulationReview(
-                    self.source_path
-                )
+            "plastic_use_world_population_review": (
+                PlasticUseWorldPopulationReview(self.source_path)
             ),
-            "circularity_demand_reduction_plastic_use_oecd": (
-                CircularityDemandReductionPlasticUseOECD(self.source_path)
-            ),
+            "plastic_use_growth_oecd": (PlasticUseGrowthOECD(self.source_path)),
         }
 
     def get_olefin_demand(self, element: Carrier) -> Attribute:
@@ -130,14 +126,12 @@ class OlefinDemand(DatasetCollection):
         2060 (OECD Global Plastics Outlook).
         """
         wpr_dataset = cast(
-            CircularityDemandReductionPlasticUseWorldPopulationReview,
-            self.data[
-                "circularity_demand_reduction_plastic_use_world_population_review"
-            ],
+            PlasticUseWorldPopulationReview,
+            self.data["plastic_use_world_population_review"],
         )
         oecd_dataset = cast(
-            CircularityDemandReductionPlasticUseOECD,
-            self.data["circularity_demand_reduction_plastic_use_oecd"],
+            PlasticUseGrowthOECD,
+            self.data["plastic_use_growth_oecd"],
         )
         nodes = list(element.model.config.system.set_nodes)
         years = list(element.settings.time.years)
@@ -170,14 +164,12 @@ class OlefinDemand(DatasetCollection):
         per country.
         """
         wpr_dataset = cast(
-            CircularityDemandReductionPlasticUseWorldPopulationReview,
-            self.data[
-                "circularity_demand_reduction_plastic_use_world_population_review"
-            ],
+            PlasticUseWorldPopulationReview,
+            self.data["plastic_use_world_population_review"],
         )
         oecd_dataset = cast(
-            CircularityDemandReductionPlasticUseOECD,
-            self.data["circularity_demand_reduction_plastic_use_oecd"],
+            PlasticUseGrowthOECD,
+            self.data["plastic_use_growth_oecd"],
         )
         nodes = list(element.model.config.system.set_nodes)
         years = list(element.settings.time.years)
