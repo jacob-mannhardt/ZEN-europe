@@ -40,7 +40,8 @@ class UrbanTransport(Carrier):
         )
         attr = passenger_transport.get_demand(self)
         # scenarios 1, 4 and 5 (thesis Tables 3.5, 3.8 and 3.9)
-        attr.add_scenarios(demand_reduction_scenarios(self.name))
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(demand_reduction_scenarios(self.name))
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

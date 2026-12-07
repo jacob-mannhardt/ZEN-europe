@@ -67,7 +67,8 @@ class Shipping(Carrier):
         )
         attr = carrier_availability.get_shipping_demand(element=self)
         # demandreductioncircularity: scenario Crisis (thesis UB)
-        attr.add_scenarios(demand_reduction_scenarios(self.name))
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(demand_reduction_scenarios(self.name))
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

@@ -18,8 +18,10 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class TramMetroToUrban(ConversionTechnology):
-    """Dummy technology that converts tram_metro_mileage 1:1 into
-    urban_transport, without cost or losses"""
+    """Dummy technology that converts tram_metro_mileage 1:1 into urban_transport.
+
+    It has no cost or losses.
+    """
 
     name: str = "tram_metro_to_urban"
 
@@ -115,6 +117,8 @@ class TramMetroToUrban(ConversionTechnology):
         )
         return attr
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_demand_share_min(self) -> Attribute:
         """
         Return the minimum share of this mode in its passenger transport demand:
@@ -123,7 +127,7 @@ class TramMetroToUrban(ConversionTechnology):
         passenger_transport = CircularityDemandReductionPassengerTransport(
             self.settings, self.source_path
         )
-        return passenger_transport.get_demand_share(self, self.demand_share_min, "min")
+        return passenger_transport.get_demand_share(self, self.demand_share_min, "min")  # type: ignore[attr-defined]
 
     def _set_demand_share_max(self) -> Attribute:
         """
@@ -135,11 +139,13 @@ class TramMetroToUrban(ConversionTechnology):
         passenger_transport = CircularityDemandReductionPassengerTransport(
             self.settings, self.source_path
         )
-        attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")
-        attr.add_scenarios(
-            Scenario(
-                COMPACT_CITIES,
-                df=pd.Series(float("inf"), index=attr.df.index, name=attr.name),
+        attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")  # type: ignore[attr-defined]
+        assert attr.df is not None
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    COMPACT_CITIES,
+                    df=pd.Series(float("inf"), index=attr.df.index, name=attr.name),
+                )
             )
-        )
         return attr

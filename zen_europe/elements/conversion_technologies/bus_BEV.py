@@ -14,7 +14,7 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (
+from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
     CircularityDemandReductionPublicTransport,
 )
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
@@ -31,7 +31,7 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class Bus_BEV(ConversionTechnology):
-    """Class containing all data and assumptions for battery electric buses"""
+    """Class containing all data and assumptions for battery electric buses."""
 
     name: str = "bus_BEV"
 
@@ -76,21 +76,21 @@ class Bus_BEV(ConversionTechnology):
 
     def _set_conversion_factor(self) -> Attribute:
         """
-        Return the conversion factor of bus_BEV, with the efficiency improvements
-        scenario
+        Return the conversion factor of bus_BEV and its efficiency scenario.
 
         """
         public_transport = CircularityDemandReductionPublicTransport(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:
@@ -98,8 +98,10 @@ class Bus_BEV(ConversionTechnology):
         Sets the specific conversion CAPEX of bus_BEV.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
-        return public_transport.get_capex_specific_conversion(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_capex_specific_conversion_bus(element=self)
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
@@ -114,8 +116,10 @@ class Bus_BEV(ConversionTechnology):
         Sets the specific fixed OPEX of bus_BEV.
 
         """
-        public_transport = CircularityDemandReductionPublicTransport(self.source_path)
-        return public_transport.get_opex_specific_fixed(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_opex_specific_fixed_bus(element=self)
 
     def _set_capacity_existing(self) -> Attribute:
         """
@@ -141,8 +145,8 @@ class Bus_BEV(ConversionTechnology):
                     "The existing capacity of bus_BEV is calculated from the "
                     "new bus registrations of the UNECE dataset, the average "
                     "mileage of one bus (bus passenger-km of the Statistical "
-                    "Pocketbook divided by the bus fleet) and the peak demand "
-                    "share of the charging profile "
+                    "Pocketbook divided by the bus fleet) and the peak-to-average "
+                    "ratio of the charging profile."
                 ),
                 metadata=vehicle_capacity.metadata,
             ),

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_waste_eea import (
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_waste_eea import (  # noqa: E501
     CircularityDemandReductionConcreteWasteEEA,
 )
 

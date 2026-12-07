@@ -23,7 +23,7 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class TramMetro(ConversionTechnology):
-    """Class containing all data and assumptions for trams and metros"""
+    """Class containing all data and assumptions for trams and metros."""
 
     name: str = "tram_metro"
 
@@ -68,21 +68,21 @@ class TramMetro(ConversionTechnology):
 
     def _set_conversion_factor(self) -> Attribute:
         """
-        Return the conversion factor of tram_metro, with the efficiency improvements
-        scenario
+        Return the conversion factor of tram_metro and its efficiency scenario.
 
         """
         public_transport = CircularityDemandReductionPublicTransport(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:

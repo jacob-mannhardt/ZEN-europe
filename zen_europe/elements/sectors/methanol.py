@@ -66,7 +66,6 @@ class MethanolSector(Sector):
         "refining",
         "gas",
         "industrial_heat",
-        "heat",  # demandreductioncircularity: heat input of polymerisation
     ]
 
     def __init__(self) -> None:

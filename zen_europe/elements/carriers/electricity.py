@@ -34,8 +34,10 @@ class Electricity(Carrier):
             self.settings, self.model.config.system.set_nodes, self.source_path
         )
         attr = electricity_demand_dataset.get_demand(self)
-        # demandreductioncircularity: scenarios Consumer demand reduction and Crisis (thesis UB)
-        attr.add_scenarios(demand_reduction_scenarios(self.name))
+        # demandreductioncircularity: scenarios Consumer demand reduction and Crisis
+        # (thesis UB)
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(demand_reduction_scenarios(self.name))
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

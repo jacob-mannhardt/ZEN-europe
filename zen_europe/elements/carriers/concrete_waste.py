@@ -35,9 +35,9 @@ class ConcreteWaste(Carrier):
             default_value=np.inf,
             source=AssumptionInformation(
                 description=(
-                    "No yearly limit on the export of concrete waste"
-                    " The hourly export availability keeps the default of 0. #Note to check"
-                ),
+                    "No yearly limit on the export of concrete waste."
+                    " The hourly export availability keeps the default of 0."
+                ),  # todo: check
             ),
         )
         return attr

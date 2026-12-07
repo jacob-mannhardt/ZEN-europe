@@ -64,7 +64,9 @@ class CircularityDemandReductionEAFCappel(Dataset[pd.Series]):
             Attribute: The conversion factor including scrap steel.
         """
         value = self.get_scrap_steel_input()
-        cf = list(attr.default_value) + [
+        if not isinstance(attr.default_value, list):
+            raise TypeError("The conversion factor must be a list of carrier entries.")
+        cf = attr.default_value + [
             {"scrap_steel": {"default_value": value, "unit": "tproduct/tproduct"}}
         ]
         attr.set_data(

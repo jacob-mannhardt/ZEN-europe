@@ -55,7 +55,8 @@ class PrimarySteelToSteel(ConversionTechnology):
             default_value=20,
             source=AssumptionInformation(
                 description=(
-                    "Dummy technology without costs; the lifetime of 20 years is an assumption and irrelevant due as this is a dummy technology."
+                    "Dummy technology without costs; the lifetime of 20 years is an "
+                    "assumption and irrelevant as this is a dummy technology."
                 ),
             ),
         )

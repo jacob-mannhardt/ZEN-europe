@@ -18,8 +18,10 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class CarPassengerMileageToUrban(ConversionTechnology):
-    """Dummy technology that converts passenger_mileage 1:1 into
-    urban_transport, without cost or losses"""
+    """Dummy technology that converts passenger_mileage 1:1 into urban_transport.
+
+    It has no cost or losses.
+    """
 
     name: str = "car_passenger_mileage_to_urban"
 
@@ -100,6 +102,8 @@ class CarPassengerMileageToUrban(ConversionTechnology):
         )
         return attr
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_demand_share_min(self) -> Attribute:
         """
         Return the minimum share of urban transport by car.
@@ -107,7 +111,7 @@ class CarPassengerMileageToUrban(ConversionTechnology):
         No limit in the reference. Compact cities: 50% of the 2019 urban car
         share of each country, as minimum and maximum
         """
-        return self._compact_cities_share(self.demand_share_min)
+        return self._compact_cities_share(self.demand_share_min)  # type: ignore[attr-defined]
 
     def _set_demand_share_max(self) -> Attribute:
         """
@@ -116,21 +120,22 @@ class CarPassengerMileageToUrban(ConversionTechnology):
         No limit in the reference. Compact cities: 50% of the 2019 urban car
         share of each country, as minimum and maximum.
         """
-        return self._compact_cities_share(self.demand_share_max)
+        return self._compact_cities_share(self.demand_share_max)  # type: ignore[attr-defined]
 
     def _compact_cities_share(self, attr: Attribute) -> Attribute:
         """Add the compact cities scenario to a demand share attribute."""
         passenger_transport = CircularityDemandReductionPassengerTransport(
             self.settings, self.source_path
         )
-        attr.add_scenarios(
-            Scenario(
-                COMPACT_CITIES,
-                df=passenger_transport.get_modal_share_df(
-                    self, COMPACT_CITIES_CAR_SHARE_FACTOR, attr.name
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    COMPACT_CITIES,
+                    df=passenger_transport.get_modal_share_df(
+                        self, COMPACT_CITIES_CAR_SHARE_FACTOR, attr.name
+                    ),
+                )
             )
-        )
         attr.add_source(
             AssumptionInformation(
                 description=(

@@ -14,7 +14,7 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (
+from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
     CircularityDemandReductionPublicTransport,
 )
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
@@ -77,15 +77,16 @@ class Bus_ICE_diesel(ConversionTechnology):
         """
         public_transport = CircularityDemandReductionPublicTransport(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"diesel": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"diesel": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:
@@ -136,8 +137,8 @@ class Bus_ICE_diesel(ConversionTechnology):
                     "The existing capacity of bus_ICE_diesel is calculated from "
                     "the new bus registrations of the UNECE dataset, the average "
                     "mileage of one bus (bus passenger-km of the Statistical "
-                    "Pocketbook divided by the bus fleet) and the peak demand "
-                    "share of the charging profile "
+                    "Pocketbook divided by the bus fleet). The capacity is the "
+                    "average output."
                 ),
                 metadata=vehicle_capacity.metadata,
             ),

@@ -93,15 +93,16 @@ class BEV(ConversionTechnology):
         attr = occupancy.convert_to_pkm(attr)
         # demandreductioncircularity: efficiency improvements scenario, powertrain
         # efficiency
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_opex_specific_variable(self) -> Attribute:
@@ -148,8 +149,8 @@ class BEV(ConversionTechnology):
                         "are the UNECE new registrations within the lifetime, matched "
                         "to the fleet: cars in the fleet but not in these "
                         "registrations (older cars, used imports) are spread evenly "
-                        "over them. The capacity is corrected for the peak demand "
-                        "share."
+                        "over them. The capacity is the output at the peak of the "
+                        "charging profile."
                     ),
                     metadata=vehicle_capacity.metadata,
                 ),

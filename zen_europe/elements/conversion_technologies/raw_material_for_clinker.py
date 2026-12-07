@@ -84,13 +84,14 @@ class RawMaterialForClinker(ConversionTechnology):
         """
         ecra_dataset = ECRATechnologyPapers(source_path=self.source_path)
         attr = ecra_dataset.get_conversion_factor_raw_material_for_clinker(self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"raw_material_clinker": RAW_MATERIAL_FOR_CLINKER_FACTOR},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"raw_material_clinker": RAW_MATERIAL_FOR_CLINKER_FACTOR},
+                    ),
+                )
             )
-        )
         return attr

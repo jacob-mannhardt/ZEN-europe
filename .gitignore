@@ -1,3 +1,7 @@
+# Operating system and editor files
+.DS_Store
+.idea/
+
 # Project-specific-ignores
 data/created_models
 data/models.yaml

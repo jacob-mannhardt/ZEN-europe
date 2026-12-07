@@ -19,7 +19,8 @@ class CircularityDemandReductionConcreteWasteEEA(Dataset[pd.Series]):
     year (EEA 2020; Eurostat 2024), of which 50-70% is concrete and masonry
     (CEMBUREAU 2022, ref. [95]). The midpoint of 60%  gives about 320 Mt of concrete
     waste per year. EU cement consumption was 167  Mt in 2021 (Harder 2023), or about
-    1200 Mt of concrete. Waste generation is therefore about 25% of concrete consumption.
+    1200 Mt of concrete. Waste generation is therefore about 25% of concrete
+    consumption.
     """
 
     name = "circularity_demand_reduction_concrete_waste_eea"

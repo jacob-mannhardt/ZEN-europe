@@ -112,6 +112,8 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         """
         return self._larrain().get_opex_specific_variable(self)
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_input_share_min(self) -> Attribute:
         """
         Return the minimum share of the plastic waste used by mechanical
@@ -128,7 +130,7 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         )
         share = today.get_recycling_share(self.name)
         share_s2 = improved.get_recycling_share(self.name)
-        attr = self.input_share_min
+        attr = self.input_share_min  # type: ignore[attr-defined]
         attr.set_data(
             df=input_share_series(self, "plastic_waste", share, "input_share_min"),
             unit="1",
@@ -140,14 +142,15 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=input_share_series(
-                    self, "plastic_waste", share_s2, "input_share_min"
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=input_share_series(
+                        self, "plastic_waste", share_s2, "input_share_min"
+                    ),
+                )
             )
-        )
         attr.add_source(
             SourceInformation(
                 description=(
@@ -171,7 +174,7 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
             source_path=self.source_path
         )
         share = today.get_recycling_share(self.name)
-        attr = self.input_share_max
+        attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(
             df=input_share_series(self, "plastic_waste", share, "input_share_max"),
             unit="1",
@@ -183,12 +186,15 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=input_share_series(self, "plastic_waste", 1.0, "input_share_max"),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=input_share_series(
+                        self, "plastic_waste", 1.0, "input_share_max"
+                    ),
+                )
             )
-        )
         attr.add_source(
             AssumptionInformation(
                 description=(

@@ -12,7 +12,7 @@ from zen_creator import (
     Scenario,
 )
 
-from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (
+from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
     CircularityDemandReductionPublicTransport,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
@@ -23,7 +23,7 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class Train(ConversionTechnology):
-    """Class containing all data and assumptions for regional electric trains"""
+    """Class containing all data and assumptions for regional electric trains."""
 
     name: str = "train"
 
@@ -68,21 +68,21 @@ class Train(ConversionTechnology):
 
     def _set_conversion_factor(self) -> Attribute:
         """
-        Return the conversion factor of train, with the efficiency improvements
-        scenario
+        Return the conversion factor of train and its efficiency scenario.
 
         """
         public_transport = CircularityDemandReductionPublicTransport(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:

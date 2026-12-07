@@ -8,7 +8,7 @@ from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
 from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_car_occupancy_kba import (  # noqa: E501
     CircularityDemandReductionCarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.passenger_cars_cox import PassengerCarsCox
@@ -88,15 +88,16 @@ class ICE_diesel(ConversionTechnology):
         occupancy = CircularityDemandReductionCarOccupancyKBA(self.source_path)
         attr = occupancy.convert_to_pkm(attr)
         # demandreductioncircularity: efficiency improvements, powertrain efficiency
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {"diesel": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"diesel": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_opex_specific_variable(self) -> Attribute:
@@ -143,8 +144,7 @@ class ICE_diesel(ConversionTechnology):
                         "construction are the UNECE new registrations within the "
                         "lifetime, matched to the fleet: cars in the fleet but not in "
                         "these registrations (older cars, used imports) are spread "
-                        "evenly over them. The capacity is corrected for the peak "
-                        "demand share."
+                        "evenly over them. The capacity is the average output."
                     ),
                     metadata=vehicle_capacity.metadata,
                 ),
@@ -161,7 +161,8 @@ class ICE_diesel(ConversionTechnology):
             )
             return attr
 
-    # demandreductioncircularity: no max_load for ICE cars only BEV follows charging profile
+    # demandreductioncircularity: no max_load for ICE cars, only the BEV follows
+    # the charging profile
 
     # def _set_max_load(self) -> Attribute:
     # """

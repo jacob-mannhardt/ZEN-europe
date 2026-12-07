@@ -110,19 +110,20 @@ class CementProduction(ConversionTechnology):
         attr = waste_heat_dataset.get_conversion_factor_cement_production(self)
         # demandreductioncircularity: efficiency improvements, kiln energy -10%;
         # the kiln waste heat is a share of the cement fuel, so it scales with it
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {
-                        "cement_fuel": CEMENT_KILN_ENERGY_FACTOR,
-                        "electricity": CEMENT_KILN_ENERGY_FACTOR,
-                        "recoverable_waste_heat": CEMENT_KILN_ENERGY_FACTOR,
-                    },
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {
+                            "cement_fuel": CEMENT_KILN_ENERGY_FACTOR,
+                            "electricity": CEMENT_KILN_ENERGY_FACTOR,
+                            "recoverable_waste_heat": CEMENT_KILN_ENERGY_FACTOR,
+                        },
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_carbon_intensity_technology(self) -> Attribute:

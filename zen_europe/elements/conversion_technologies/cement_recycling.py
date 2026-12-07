@@ -16,13 +16,13 @@ from zen_creator import (
 )
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_cordis import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_cordis import (  # noqa: E501
     CircularityDemandReductionCementRecyclingCORDIS,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_kulisch import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_kulisch import (  # noqa: E501
     CircularityDemandReductionCementRecyclingKulisch,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_wits import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_wits import (  # noqa: E501
     CircularityDemandReductionCementRecyclingWITS,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
@@ -109,6 +109,8 @@ class CementRecycling(ConversionTechnology):
         )
         return wits_dataset.get_opex_specific_variable_cement_recycling(self)
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_input_share_max(self) -> Attribute:
         """
         Return the maximum share of the concrete waste used by cement recycling.
@@ -122,7 +124,7 @@ class CementRecycling(ConversionTechnology):
         index = pd.MultiIndex.from_product(
             [["concrete_waste"], nodes, years], names=["carrier", "node", "year"]
         )
-        attr = self.input_share_max
+        attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(
             df=pd.Series(0.0, index=index, name=attr.name),
             unit="1",
@@ -138,12 +140,13 @@ class CementRecycling(ConversionTechnology):
             source_path=self.source_path
         )
         share = kulisch_dataset.get_recoverable_share()
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=pd.Series(share, index=index, name=attr.name),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=pd.Series(share, index=index, name=attr.name),
+                )
             )
-        )
         attr.add_source(
             SourceInformation(
                 description=(

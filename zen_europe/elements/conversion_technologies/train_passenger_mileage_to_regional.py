@@ -97,6 +97,8 @@ class TrainPassengerMileageToRegional(ConversionTechnology):
         )
         return attr
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_demand_share_min(self) -> Attribute:
         """
         Return the minimum share of this mode in its passenger transport demand:
@@ -105,7 +107,7 @@ class TrainPassengerMileageToRegional(ConversionTechnology):
         passenger_transport = CircularityDemandReductionPassengerTransport(
             self.settings, self.source_path
         )
-        return passenger_transport.get_demand_share(self, self.demand_share_min, "min")
+        return passenger_transport.get_demand_share(self, self.demand_share_min, "min")  # type: ignore[attr-defined]
 
     def _set_demand_share_max(self) -> Attribute:
         """
@@ -115,5 +117,5 @@ class TrainPassengerMileageToRegional(ConversionTechnology):
         passenger_transport = CircularityDemandReductionPassengerTransport(
             self.settings, self.source_path
         )
-        attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")
+        attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")  # type: ignore[attr-defined]
         return attr

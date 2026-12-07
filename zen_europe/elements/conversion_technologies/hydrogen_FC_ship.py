@@ -97,7 +97,8 @@ class HydrogenFCShip(ConversionTechnology):
         )
         attr.set_data(default_value=cf, source=source)
         # demandreductioncircularity: efficiency improvements scenario
-        attr.add_scenarios(efficiency_scenario(attr.default_value, self.name))
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(efficiency_scenario(attr.default_value, self.name))
         return attr
 
     def _set_opex_specific_variable(self) -> Attribute:

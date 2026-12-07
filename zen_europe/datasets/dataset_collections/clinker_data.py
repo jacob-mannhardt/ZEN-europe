@@ -30,7 +30,7 @@ from zen_europe.datasets.datasets.carrier.aidres import Aidres
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_li import (
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_concrete_li import (  # noqa: E501
     CircularityDemandReductionConcreteLi,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.circularity_demand_reduction_cement_recycling_moreno_juez import (  # noqa: E501
@@ -126,30 +126,6 @@ class ClinkerData(DatasetCollection):
 
         data.index.name = "node"
         return data
-
-    def get_clinker_demand(self, element: Carrier) -> Attribute:
-        """
-        Get the demand for clinker.
-
-        This function retrieves the clinker demand data for the specified element.
-        """
-        data = self._calculate_clinker_demand(element)
-
-        source = SourceInformation(
-            description=(
-                "Clinker demand data is derived from the Aidres dataset, which "
-                "provides demand data for various industrial sectors. For countries "
-                "not covered in the Aidres dataset, the 2020-2024 mean finished-cement "
-                "production from the British Geological Survey is used. Finished "
-                "cement is converted to clinker with the AIDRES ratio of 0.70."
-            ),
-            metadata=self.metadata,
-        )
-        return element.demand.set_data(
-            source=source,
-            df=data,
-            unit="tproduct/h",
-        )
 
     def get_conversion_factor_cement_production(
         self, element: ConversionTechnology

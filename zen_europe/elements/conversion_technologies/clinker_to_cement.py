@@ -19,8 +19,8 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 class ClinkerToCement(ConversionTechnology):
     """Dummy technology for blending clinker into CEM II cement.
 
-    It sets the clinker-to-cement ratio. Costs and electricity of the whole cement plant, including
-    cement grinding, are in the cement kiln.
+    It sets the clinker-to-cement ratio. Costs and electricity of the whole cement
+    plant, including cement grinding, are in the cement kiln.
     """
 
     name: str = "clinker_to_cement"
@@ -83,14 +83,16 @@ class ClinkerToCement(ConversionTechnology):
         """
         aidres_dataset = Aidres(source_path=self.source_path)
         attr = aidres_dataset.get_conversion_factor_clinker_to_cement(self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value, {"clinker": CLINKER_TO_CEMENT_CLINKER_FACTOR}
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {"clinker": CLINKER_TO_CEMENT_CLINKER_FACTOR},
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:

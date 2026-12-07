@@ -58,36 +58,6 @@ class PassengerMileageDemand(DatasetCollection):
             ),
         }
 
-    def get_demand(self, element: Carrier) -> Attribute:
-        """
-        Get the passenger mileage demand for the specified element.
-
-        """
-        slp = self._get_hourly_demand(element)
-
-        source = SourceInformation(
-            description=(
-                "Total passenger mileage demand is the vehicle-km driven by passenger "
-                "cars in the time series year, from JRC-IDEES for the EU27 countries, "
-                "DfT table TRA0101 (cars and taxis, Great Britain) for the UK, BFS "
-                "table T 11.4.1.1 for CH and SSB table 12575 for NO, converted to "
-                "passenger-km with the average car occupancy of KBA. The standard load "
-                "profiles for urban, suburban, and rural areas are obtained from the "
-                "Standard Load Profiles dataset, which provides hourly load profiles "
-                "for different types of days and region types. The final passenger "
-                "mileage demand is calculated by multiplying the total passenger "
-                "mileage by the weighted standard load profiles based on the share of "
-                "the population in each region type."
-            ),
-            metadata=self.metadata,
-        )
-        return element.demand.set_data(
-            source=source,
-            df=slp,
-            # unit="megavkm/hour",
-            unit="megapkm/hour",  # demandreductioncircularity: pkm
-        )
-
     def _get_hourly_demand(self, element: Carrier) -> pd.DataFrame:
         """
         Get the hourly passenger mileage demand for the specified element.
@@ -141,12 +111,12 @@ class PassengerMileageDemand(DatasetCollection):
             df=max_load,
             source=SourceInformation(
                 description=(
-                    "The maximum load of the passenger mileage demand is "
-                    "calculated by dividing the hourly passenger mileage "
-                    "demand by the maximum hourly demand. The hourly passenger "
-                    "mileage demand is derived from the vehicle-km driven by "
-                    "passenger cars (JRC-IDEES, DfT, BFS, SSB) and the standard "
-                    "load profiles for urban, suburban and rural areas."
+                    "The maximum load is the charging profile of the battery "
+                    "electric vehicles: the hourly passenger car mileage divided "
+                    "by its maximum. The hourly passenger car mileage is derived "
+                    "from the vehicle-km driven by passenger cars (JRC-IDEES, DfT, "
+                    "BFS, SSB) and the standard load profiles for urban, suburban "
+                    "and rural areas."
                 ),
                 metadata=self.metadata,
             ),

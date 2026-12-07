@@ -164,9 +164,10 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         """
         Get the conversion factor of clinker_to_cement from the Aidres dataset.
 
-        CEM II cement contains 0.70 t of clinker per t of cement. There is no electricity
-        input: the AIDRES electricity use of 0.29 GJ per t of cement covers the
-        whole plant including cement grinding and is already in the cement kiln
+        CEM II cement contains 0.70 t of clinker per t of cement. There is no
+        electricity input: the AIDRES electricity use of 0.29 GJ per t of cement
+        covers the whole plant including cement grinding and is already in the cement
+        kiln
         (get_conversion_factor_cement_kiln in ClinkerData).
 
         Returns:
@@ -295,29 +296,38 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         Get the conversion factor of polymerisation (olefin to plastic).
 
         Electricity and heat follow the Aidres reference route for polyethylene
-        (Table 34, (NG) PE-REF: 0.518 GJ electricity (thesis Table 3.3, within the AIDRES PE range 0.49-0.52 GJ/t) and 0.29 GJ natural gas.
-         One ton of olefin per ton of plastic is an assumption.
+        (Table 34, (NG) PE-REF): 0.518 GJ electricity (thesis Table 3.3, within the
+        Aidres PE range 0.49-0.52 GJ/t) and 0.29 GJ natural gas. The natural gas
+        raises low-pressure steam, modelled as heat at 150-200 °C. One ton of olefin
+        per ton of plastic is an assumption.
 
         Returns:
             Attribute: The conversion factor of polymerisation.
         """
-        electricity = 0.518 / (
-            Constants.GJ_PER_MWH * 1000
-        )  # GWh/t, = 0.144 MWh/t (thesis Table 3.3, AIDRES PE range 0.49-0.52 GJ/t)
+        # GWh/t, = 0.144 MWh/t (thesis Table 3.3, AIDRES PE range 0.49-0.52 GJ/t)
+        electricity = 0.518 / (Constants.GJ_PER_MWH * 1000)
         heat = 0.29 / (Constants.GJ_PER_MWH * 1000)  # GWh/t, Table 34 (natural gas)
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
                 {"olefin": {"default_value": 1.0, "unit": "tproduct/tproduct"}},
                 {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
-                {"heat": {"default_value": heat, "unit": "GWh/tproduct"}},
+                {
+                    "heat_industry_150_200": {
+                        "default_value": heat,
+                        "unit": "GWh/tproduct",
+                    }
+                },
             ],
             source=SourceInformation(
                 description=(
-                    "Polymerisation needs 0.49 GJ of electricity and 0.29 GJ of "
-                    "natural gas (modelled as heat) per t of plastic, from the "
-                    "Aidres reference route for polyethylene (Table 34, PE-REF), "
-                    "and one t of olefin per t of plastic  "
+                    "Polymerisation needs 0.518 GJ of electricity and 0.29 GJ of "
+                    "natural gas per t of plastic, from the Aidres reference route "
+                    "for polyethylene (Table 34, PE-REF), and one t of olefin per t "
+                    "of plastic. The natural gas raises low-pressure steam for "
+                    "degassing, recycle and fractionation; the reactors themselves "
+                    "are exothermic and cooled. It is modelled as industrial heat at "
+                    "150-200 °C."
                 ),
                 metadata=self.metadata,
             ),

@@ -14,16 +14,16 @@ from zen_creator import (
     SourceInformation,
 )
 
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_plastics_europe import (
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_plastics_europe import (  # noqa: E501
     CircularityDemandReductionPlasticWastePlasticsEurope,
 )
-from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_saputra_lase import (
+from zen_europe.datasets.datasets.carrier.circularity_demand_reduction_plastic_waste_saputra_lase import (  # noqa: E501
     CircularityDemandReductionPlasticWasteSaputraLase,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_garcia_gutierrez import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_garcia_gutierrez import (  # noqa: E501
     CircularityDemandReductionChemicalRecyclingPlasticGarciaGutierrez,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_stallkamp import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_chemical_recycling_plastic_stallkamp import (  # noqa: E501
     CircularityDemandReductionChemicalRecyclingPlasticStallkamp,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
@@ -120,6 +120,8 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
         """
         return self._costs().get_opex_specific_variable(self)
 
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_input_share_min(self) -> Attribute:
         """
         Return the minimum share of the plastic waste used by chemical recycling.
@@ -134,7 +136,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
         )
         share = today.get_recycling_share(self.name)
         share_s2 = improved.get_recycling_share(self.name)
-        attr = self.input_share_min
+        attr = self.input_share_min  # type: ignore[attr-defined]
         attr.set_data(
             df=input_share_series(self, "plastic_waste", share, "input_share_min"),
             unit="1",
@@ -146,14 +148,15 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=input_share_series(
-                    self, "plastic_waste", share_s2, "input_share_min"
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=input_share_series(
+                        self, "plastic_waste", share_s2, "input_share_min"
+                    ),
+                )
             )
-        )
         attr.add_source(
             SourceInformation(
                 description=(
@@ -176,7 +179,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
             source_path=self.source_path
         )
         share = today.get_recycling_share(self.name)
-        attr = self.input_share_max
+        attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(
             df=input_share_series(self, "plastic_waste", share, "input_share_max"),
             unit="1",
@@ -188,12 +191,15 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=input_share_series(self, "plastic_waste", 1.0, "input_share_max"),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=input_share_series(
+                        self, "plastic_waste", 1.0, "input_share_max"
+                    ),
+                )
             )
-        )
         attr.add_source(
             AssumptionInformation(
                 description=(

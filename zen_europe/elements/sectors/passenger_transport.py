@@ -26,7 +26,7 @@ from zen_europe.elements.conversion_technologies.bus_ICE_diesel import (
 from zen_europe.elements.conversion_technologies.bus_to_urban import (
     BusToUrban,  # demandreductioncircularity
 )
-from zen_europe.elements.conversion_technologies.car_passenger_mileage_to_regional import (
+from zen_europe.elements.conversion_technologies.car_passenger_mileage_to_regional import (  # noqa: E501
     CarPassengerMileageToRegional,  # demandreductioncircularity
 )
 from zen_europe.elements.conversion_technologies.car_passenger_mileage_to_urban import (
@@ -37,7 +37,7 @@ from zen_europe.elements.conversion_technologies.ICE_petrol import ICE_petrol
 from zen_europe.elements.conversion_technologies.train import (
     Train,  # demandreductioncircularity
 )
-from zen_europe.elements.conversion_technologies.train_passenger_mileage_to_regional import (
+from zen_europe.elements.conversion_technologies.train_passenger_mileage_to_regional import (  # noqa: E501
     TrainPassengerMileageToRegional,  # demandreductioncircularity
 )
 from zen_europe.elements.conversion_technologies.tram_metro import (

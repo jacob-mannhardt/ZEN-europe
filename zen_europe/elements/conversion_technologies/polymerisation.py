@@ -36,11 +36,11 @@ class Polymerisation(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carriers to olefin, electricity and heat.
+        Sets the input carriers to olefin, electricity and industrial heat.
         """
         return Attribute(
             name="input_carrier",
-            default_value=["olefin", "electricity", "heat"],
+            default_value=["olefin", "electricity", "heat_industry_150_200"],
             element=self,
         )
 
@@ -75,18 +75,19 @@ class Polymerisation(ConversionTechnology):
         """
         aidres_dataset = Aidres(source_path=self.source_path)
         attr = aidres_dataset.get_conversion_factor_polymerisation(self)
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=scale_conversion_factor(
-                    attr.default_value,
-                    {
-                        "electricity": POLYMERISATION_ENERGY_FACTOR,
-                        "heat": POLYMERISATION_ENERGY_FACTOR,
-                    },
-                ),
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value,
+                        {
+                            "electricity": POLYMERISATION_ENERGY_FACTOR,
+                            "heat_industry_150_200": POLYMERISATION_ENERGY_FACTOR,
+                        },
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_capex_specific_conversion(self) -> Attribute:

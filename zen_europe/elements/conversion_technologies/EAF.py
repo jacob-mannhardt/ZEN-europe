@@ -21,6 +21,7 @@ from zen_europe.datasets.datasets.technology.steel_technologies_woertler import 
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     EAF_ELECTRICITY_FACTOR,  # demandreductioncircularity
     EFFICIENCY_IMPROVEMENTS,  # demandreductioncircularity
+    scale_conversion_factor,  # demandreductioncircularity
 )
 
 if TYPE_CHECKING:
@@ -96,26 +97,15 @@ class EAF(ConversionTechnology):
         )
         attr = cappel_dataset.add_scrap_steel_to_conversion_factor(attr)
         # demandreductioncircularity: efficiency improvements, -15% electricity
-        attr.add_scenarios(
-            Scenario(
-                EFFICIENCY_IMPROVEMENTS,
-                default_value=[
-                    {
-                        carrier: (
-                            {
-                                **value,
-                                "default_value": value["default_value"]
-                                * EAF_ELECTRICITY_FACTOR,
-                            }
-                            if carrier == "electricity"
-                            else value
-                        )
-                        for carrier, value in entry.items()
-                    }
-                    for entry in attr.default_value
-                ],
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    EFFICIENCY_IMPROVEMENTS,
+                    default_value=scale_conversion_factor(
+                        attr.default_value, {"electricity": EAF_ELECTRICITY_FACTOR}
+                    ),
+                )
             )
-        )
         return attr
 
     def _set_opex_specific_variable(self) -> Attribute:

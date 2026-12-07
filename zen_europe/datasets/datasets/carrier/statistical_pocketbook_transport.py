@@ -94,11 +94,3 @@ class StatisticalPocketbookTransport(Dataset[dict[str, pd.Series]]):
         data.index.name = "node"
         data.name = mode
         return data
-
-    def get_mode_mileage_all_countries(self, mode: str) -> pd.Series:
-        """
-        Get the annual passenger-km of one mode for all countries in the
-        pocketbook (without the EU aggregates), in million pkm per year.
-        """
-        data = self.data[mode]
-        return data[~data.index.astype(str).str.startswith("EU")] * 1000

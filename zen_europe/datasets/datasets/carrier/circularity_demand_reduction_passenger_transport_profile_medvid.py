@@ -19,8 +19,8 @@ class CircularityDemandReductionPassengerTransportProfileMedvid(Dataset[pd.DataF
     on weekdays and a midday and an evening bump on weekends, repeated over the
     year (five weekdays, two weekend days). Both shapes have the same daily
     total. The shapes are based on empirical studies of public transport usage
-    (Medvid et al. 2020) and of peak-period travel of private cars (Wemegah et al. 2018);
-    the exact hourly values are not taken from a table in these studies.
+    (Medvid et al. 2020) and of peak-period travel of private cars (Wemegah et al.
+    2018); the exact hourly values are not taken from a table in these studies.
     """
 
     name = "circularity_demand_reduction_passenger_transport_profile_medvid"

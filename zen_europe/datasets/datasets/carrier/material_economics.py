@@ -60,24 +60,6 @@ class MaterialEconomics(Dataset[dict[str, pd.DataFrame]]):
         """Return reference cement-kiln fuel use in GJ/t clinker."""
         return self.KILN_FUEL_INTENSITY_GJ_PER_T_CLINKER
 
-    def get_secondary_steel_ratios(self) -> tuple[float, float]:
-        """
-        Get the secondary steel ratios.
-
-        This method retrieves the secondary steel ratios at the beginning and the end
-        and returns them as a tuple of floats.
-
-        The share at the beginning is measured from the screen.
-        The share at the end is chosen between 50% (CCS pathway) and 70% (circular
-        economy)
-
-        Returns:
-            A tuple of floats representing the secondary steel ratios.
-        """
-        secondary_steel_share_beginning = 1 - 2.7 / 3.5
-        secondary_steel_share_end = 0.6
-        return (secondary_steel_share_beginning, secondary_steel_share_end)
-
     def get_clinker_carbon_intensity(self, element: ConversionTechnology) -> Attribute:
         """
         Get the clinker carbon intensity.

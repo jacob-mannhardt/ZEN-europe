@@ -9,6 +9,8 @@ The factors are listed per carrier or technology below and are used by the
 elements, see e.g. ``elements/carriers/steel.py``.
 """
 
+from typing import Any
+
 from zen_creator import Scenario
 
 # scenario names
@@ -172,7 +174,7 @@ def demand_reduction_scenarios(carrier_name: str) -> list[Scenario]:
 
 # demandreductioncircularity: helper for the efficiency scenarios
 def scale_conversion_factor(
-    conversion_factor: list[dict], factors: dict[str, float]
+    conversion_factor: float | list[Any] | None, factors: dict[str, float]
 ) -> list[dict]:
     """Return a copy of a conversion factor with some carriers scaled.
 
@@ -185,6 +187,8 @@ def scale_conversion_factor(
     Returns:
         list[dict]: The scaled conversion factor.
     """
+    if not isinstance(conversion_factor, list):
+        raise TypeError("The conversion factor must be a list of carrier entries.")
     return [
         {
             carrier: (
@@ -199,7 +203,9 @@ def scale_conversion_factor(
 
 
 # demandreductioncircularity: helper for the efficiency scenarios of vehicles
-def efficiency_scenario(conversion_factor: list[dict], technology: str) -> Scenario:
+def efficiency_scenario(
+    conversion_factor: float | list[Any] | None, technology: str
+) -> Scenario:
     """Return the efficiency improvements scenario of a vehicle or ship.
 
     All input carriers of the conversion factor are scaled with the factor of
@@ -212,6 +218,8 @@ def efficiency_scenario(conversion_factor: list[dict], technology: str) -> Scena
     Returns:
         Scenario: The efficiency improvements scenario.
     """
+    if not isinstance(conversion_factor, list):
+        raise TypeError("The conversion factor must be a list of carrier entries.")
     factor = TRANSPORT_EFFICIENCY_FACTORS[technology]
     carriers = {carrier: factor for entry in conversion_factor for carrier in entry}
     return Scenario(

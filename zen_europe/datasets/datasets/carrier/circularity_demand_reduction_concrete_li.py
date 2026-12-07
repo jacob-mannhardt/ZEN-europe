@@ -13,8 +13,8 @@ class CircularityDemandReductionConcreteLi(Dataset[pd.Series]):
     Dataset class for the composition of standard concrete.
 
     Li (2003) gives a cement content of about 330 kg per m3 of concrete. With
-    a concrete density of about 2400 kg/m3, one ton of cement gives about 7.3 t of concrete,
-     or 0.1375 t of cement per  t of concrete.
+    a concrete density of about 2400 kg/m3, one ton of cement gives about 7.3 t of
+    concrete, or 0.1375 t of cement per t of concrete.
     """
 
     name = "circularity_demand_reduction_concrete_li"

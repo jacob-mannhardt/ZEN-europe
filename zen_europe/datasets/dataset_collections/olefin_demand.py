@@ -191,7 +191,7 @@ class OlefinDemand(DatasetCollection):
         for year in years:
             d_year = (olefin - plastic * growth[year]).clip(lower=0)
             rows[year] = (d_year / d.replace(0, float("nan"))).fillna(0.0)
-        yearly_variation = pd.DataFrame(rows).stack()
+        yearly_variation = cast(pd.Series, pd.DataFrame(rows).stack())
         yearly_variation.index.names = ["node", "year"]
         yearly_variation.name = "demand_yearly_variation"
 

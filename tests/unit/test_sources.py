@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from zen_creator import Model, SourceInformation
 
-from zen_europe.elements.carriers.clinker import Clinker
+from zen_europe.elements.carriers.concrete_use import ConcreteUse
 
 
-def test_clinker_demand_cites_only_the_datasets_read(model: Model) -> None:
-    """ClinkerData holds four datasets, the clinker demand reads two of them."""
-    clinker = Clinker(model=model)
-    clinker._build_attribute("demand")
+def test_concrete_demand_cites_only_the_datasets_read(model: Model) -> None:
+    """ClinkerData holds eight datasets, the concrete demand reads three of them."""
+    concrete_use = ConcreteUse(model=model)
+    concrete_use._build_attribute("demand")
 
-    (source,) = clinker.demand.sources
+    (source,) = concrete_use.demand.sources
     assert isinstance(source, SourceInformation)
     assert isinstance(source.cited_metadata, dict)
-    assert set(source.cited_metadata) == {"aidres", "british_geological_survey"}
+    assert set(source.cited_metadata) == {
+        "aidres",
+        "british_geological_survey",
+        "circularity_demand_reduction_concrete_li",
+    }

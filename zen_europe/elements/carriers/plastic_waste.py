@@ -35,10 +35,10 @@ class PlasticWaste(Carrier):
             default_value=np.inf,
             source=AssumptionInformation(
                 description=(
-                    "No yearly limit on the export of plastic waste. "
-                    " The hourly export availability keeps the default of 0, "
-                    " so all plastic waste is recycled or incinerated."  # todo: check this!
-                ),
+                    "No yearly limit on the export of plastic waste."
+                    " The hourly export availability keeps the default of 0,"
+                    " so all plastic waste is recycled or incinerated."
+                ),  # todo: check this!
             ),
         )
         return attr

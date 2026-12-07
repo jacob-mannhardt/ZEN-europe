@@ -49,7 +49,8 @@ class PrimarySteel(Carrier):
         else:
             return self.price_shed_demand
 
-    # demandreductioncircularity: final demand moved to the carrier steel. primary and secundary steel have demand of 0.
+    # demandreductioncircularity: final demand moved to the carrier steel. Primary
+    # and secondary steel have a demand of 0.
 
     def _set_demand(self) -> Attribute:
         """

@@ -70,16 +70,16 @@ class CircularityDemandReductionBusSistig(Dataset[pd.DataFrame]):
 
     def get_purchase_cost(self, technology: str) -> float:
         """Get the purchase cost of one bus in Euro."""
-        return float(self.data.loc[technology, "purchase_cost"])
+        return float(self.data["purchase_cost"][technology])
 
     def get_opex_variable_per_vkm(self, technology: str) -> float:
         """Get the variable opex of a bus in Euro per vehicle kilometre."""
-        return float(self.data.loc[technology, "opex_variable_per_vkm"])
+        return float(self.data["opex_variable_per_vkm"][technology])
 
     def get_opex_variable_per_pkm(self, technology: str) -> float:
         """Get the variable opex in Euro per passenger kilometre (trams)."""
-        return float(self.data.loc[technology, "opex_variable_per_pkm"])
+        return float(self.data["opex_variable_per_pkm"][technology])
 
     def get_opex_fixed(self, technology: str) -> float:
         """Get the fixed opex in Euro per (pkm/h) and year."""
-        return float(self.data.loc[technology, "opex_fixed"])
+        return float(self.data["opex_fixed"][technology])

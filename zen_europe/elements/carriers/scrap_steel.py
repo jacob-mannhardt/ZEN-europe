@@ -37,9 +37,12 @@ class ScrapSteel(Carrier):
         steel_demand = SteelDemand(source_path=self.model.source_path)
         attr = steel_demand.get_scrap_steel_availability(element=self)
         # demandreductioncircularity: industrial circular push, upper-bound JRC scrap
-        attr.add_scenarios(
-            Scenario(INDUSTRIAL_CIRCULAR_PUSH, file_op=SCRAP_STEEL_AVAILABILITY_FACTOR)
-        )
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH, file_op=SCRAP_STEEL_AVAILABILITY_FACTOR
+                )
+            )
         return attr
 
     def _set_availability_export(self) -> Attribute:

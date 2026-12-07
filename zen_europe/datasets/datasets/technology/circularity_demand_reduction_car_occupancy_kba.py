@@ -90,7 +90,8 @@ class CircularityDemandReductionCarOccupancyKBA(Dataset[pd.Series]):
                 for entry in default_value
             ]
         else:
-            attr.default_value = float(default_value) / occupancy
+            if default_value is not None:
+                attr.default_value = default_value / occupancy
             if attr.df is not None:
                 attr.df = attr.df / occupancy
         if attr.unit is not None:

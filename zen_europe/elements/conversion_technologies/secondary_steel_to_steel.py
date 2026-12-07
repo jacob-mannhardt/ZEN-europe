@@ -63,7 +63,8 @@ class SecondarySteelToSteel(ConversionTechnology):
             default_value=20,
             source=AssumptionInformation(
                 description=(
-                    "Dummy technology without costs; the lifetime of 20 years is an assumption and irrelevant as this is a dummy technology."
+                    "Dummy technology without costs; the lifetime of 20 years is an "
+                    "assumption and irrelevant as this is a dummy technology."
                 ),
             ),
         )
@@ -90,6 +91,8 @@ class SecondarySteelToSteel(ConversionTechnology):
         return attr
 
     # demandreductioncircularity: secondary steel share (JRC), min = max
+    # demand_share_* and input_share_* are defined in the ZEN-creator branch
+    # circularity_demand_reduction (tech_share_limits plugin)
     def _set_demand_share_min(self) -> Attribute:
         """
         Return the minimum share of the steel demand met by secondary steel.
@@ -99,13 +102,15 @@ class SecondarySteelToSteel(ConversionTechnology):
         jrc_dataset = CircularityDemandReductionScrapSteelJRC(
             source_path=self.model.source_path
         )
-        attr = jrc_dataset.get_demand_share(self, self.demand_share_min)
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=pd.Series(0.0, index=attr.df.index, name=attr.name),
+        attr = jrc_dataset.get_demand_share(self, self.demand_share_min)  # type: ignore[attr-defined]
+        assert attr.df is not None
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=pd.Series(0.0, index=attr.df.index, name=attr.name),
+                )
             )
-        )
         return attr
 
     # demandreductioncircularity: secondary steel share (JRC), min = max
@@ -119,11 +124,13 @@ class SecondarySteelToSteel(ConversionTechnology):
         jrc_dataset = CircularityDemandReductionScrapSteelJRC(
             source_path=self.model.source_path
         )
-        attr = jrc_dataset.get_demand_share(self, self.demand_share_max)
-        attr.add_scenarios(
-            Scenario(
-                INDUSTRIAL_CIRCULAR_PUSH,
-                df=pd.Series(float("inf"), index=attr.df.index, name=attr.name),
+        attr = jrc_dataset.get_demand_share(self, self.demand_share_max)  # type: ignore[attr-defined]
+        assert attr.df is not None
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(
+                Scenario(
+                    INDUSTRIAL_CIRCULAR_PUSH,
+                    df=pd.Series(float("inf"), index=attr.df.index, name=attr.name),
+                )
             )
-        )
         return attr

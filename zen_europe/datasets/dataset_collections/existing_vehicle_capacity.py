@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, cast
 
+from zen_europe.datasets.dataset_collections.circularity_demand_reduction_public_transport import (  # noqa: E501
+    CircularityDemandReductionPublicTransport,  # demandreductioncircularity
+)
 from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
 )
@@ -41,9 +44,16 @@ from zen_europe.utils.constants import Constants
 from zen_europe.utils.utils import format_capacity_existing
 
 # The capacity of a passenger car is the mileage it delivers per hour.
-# _PASSENGER_CAPEX_UNIT = "Euro/(vkm/h)"
 # demandreductioncircularity: in passenger-km per hour instead of vehicle-km
 _PASSENGER_CAPEX_UNIT = "Euro/(pkm/h)"
+# demandreductioncircularity: the vehicles that charge along a charging profile
+# (their max_load, normalised to its peak). Their output goes into a mileage pool
+# with a buffer storage that shifts it to the hours of the demand. Their capacity
+# is the output at the peak of the charging profile, i.e. the average output
+# times the peak-to-average ratio of the profile, so that they deliver their real
+# annual mileage. The other vehicles have no max_load and produce into the same
+# buffered pools, so their capacity is their average output.
+_CHARGED_VEHICLES = ["BEV", "bus_BEV"]
 # Passenger cars whose purchase price is dominated by the battery, and which
 # therefore follow the battery cost evolution of Cox et al. (2020).
 _BATTERY_CARS = ["BEV", "PHEV"]
@@ -110,7 +120,37 @@ class ExistingVehicleCapacity(DatasetCollection):
             "car_occupancy": CircularityDemandReductionCarOccupancyKBA(
                 self.source_path
             ),
+            "public_transport": CircularityDemandReductionPublicTransport(
+                self.source_path
+            ),
         }
+
+    def _get_capacity_scaling(self, element: ConversionTechnology) -> pd.Series:
+        """Get the ratio of the capacity of a vehicle to its average output per
+        node: the peak-to-average ratio of the charging profile for the vehicles
+        that follow one, 1 for the others."""
+        passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
+        scaling = passenger_transport_db._get_peak_demand_share(
+            element=element.model.carriers["passenger_mileage"]
+        )
+        if element.name not in _CHARGED_VEHICLES:
+            scaling = pd.Series(1.0, index=scaling.index)
+        scaling.index.name = "node"
+        return scaling
+
+    def _describe_capacity_scaling(self, element: ConversionTechnology) -> str:
+        """Describe how the capacity of a vehicle relates to its average output."""
+        if element.name in _CHARGED_VEHICLES:
+            return (
+                f" The capacity of {element.name} is its output at the peak of its "
+                "charging profile (the passenger car driving profile of the "
+                "standard load profiles), i.e. the average output times the "
+                "peak-to-average ratio of the profile."
+            )
+        return (
+            f" {element.name} has no charging profile and produces into a mileage "
+            "pool with a buffer storage, so its capacity is its average output."
+        )
 
     def get_existing_capacity_passenger(
         self, element: ConversionTechnology
@@ -192,8 +232,8 @@ class ExistingVehicleCapacity(DatasetCollection):
     def _get_passenger_capacity(
         self, cars: pd.DataFrame, element: ConversionTechnology
     ) -> pd.Series:
-        """Convert the passenger cars per node and year of construction to the
-        mileage per hour they deliver at the peak of the demand."""
+        """Convert the passenger cars per node and year of construction to their
+        capacity in mileage per hour."""
         unece = cast(UNECE, self.data["unece"])
         fleet = unece.get_total_fleet()
         passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
@@ -207,11 +247,9 @@ class ExistingVehicleCapacity(DatasetCollection):
             total_demand.sum() / fleet.iloc[:, -1].sum() / Constants.HOURS_PER_YEAR
         )
         capacity_existing = cars * mpkm_per_h
-        peak_demand_share = passenger_transport_db._get_peak_demand_share(
-            element=passenger_mileage
+        capacity_existing = capacity_existing.mul(
+            self._get_capacity_scaling(element), axis=0
         )
-        # adjust the existing capacity to account for the peak demand share
-        capacity_existing = capacity_existing.mul(peak_demand_share, axis=0)
         data = format_capacity_existing(capacity_existing.stack().astype(float))
         return data
 
@@ -271,11 +309,11 @@ class ExistingVehicleCapacity(DatasetCollection):
     def get_existing_capacity_bus(self, element: ConversionTechnology) -> pd.Series:
         """Get the existing capacity of diesel or battery electric buses.
 
-        As for the passenger cars: the new
-        bus registrations of each year are multiplied by the average mileage of
-        one bus (the bus passenger-km of the Statistical Pocketbook divided by
-        the bus fleet of the last year) and by the peak demand share of the
-        charging profile of the battery electric buses.
+        The new bus registrations of each year are multiplied by the average
+        mileage of one bus (the bus passenger-km of the Statistical Pocketbook
+        divided by the bus fleet of the last year) and, for the battery electric
+        buses, by the peak-to-average ratio of their charging profile.
+
         Args:
             element (ConversionTechnology): bus_ICE_diesel or bus_BEV.
 
@@ -301,15 +339,61 @@ class ExistingVehicleCapacity(DatasetCollection):
         if element.name not in capacity_existing.index.get_level_values(0):
             return format_capacity_existing(pd.Series(dtype=float))
         capacity_existing = cast(pd.DataFrame, capacity_existing.loc[element.name])
-        passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
-        peak_demand_share = passenger_transport_db._get_peak_demand_share(
-            element=element.model.carriers["passenger_mileage"]
-        )
-        capacity_existing = capacity_existing.mul(peak_demand_share, axis=0).dropna(
-            how="all"
-        )
+        capacity_existing = capacity_existing.mul(
+            self._get_capacity_scaling(element), axis=0
+        ).dropna(how="all")
         data = format_capacity_existing(capacity_existing.stack().astype(float))
         return data
+
+    def get_capex_specific_conversion_bus(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """Get the specific conversion CAPEX of a bus per unit of capacity.
+
+        demandreductioncircularity: the CAPEX per average output of one bus, divided
+        by the ratio of the capacity to the average output.
+        """
+        public_transport = cast(
+            CircularityDemandReductionPublicTransport, self.data["public_transport"]
+        )
+        attr = public_transport.get_capex_specific_conversion(element)
+        return self._per_capacity(element, attr)
+
+    def get_opex_specific_fixed_bus(self, element: ConversionTechnology) -> Attribute:
+        """Get the specific fixed OPEX of a bus per unit of capacity.
+
+        demandreductioncircularity: the fixed OPEX per average output of one bus,
+        divided by the ratio of the capacity to the average output.
+        """
+        public_transport = cast(
+            CircularityDemandReductionPublicTransport, self.data["public_transport"]
+        )
+        attr = public_transport.get_opex_specific_fixed(element)
+        return self._per_capacity(element, attr)
+
+    def _per_capacity(
+        self, element: ConversionTechnology, attr: Attribute
+    ) -> Attribute:
+        """Convert a cost per average output of a vehicle to a cost per unit of
+        its capacity, per node."""
+        if element.name not in _CHARGED_VEHICLES:
+            return attr
+        scaling = self._get_capacity_scaling(element).dropna()
+        value = float(cast(float, attr.default_value))
+        df = value / scaling
+        df.name = attr.name
+        return attr.set_data(
+            df=df,
+            default_value=value / scaling.mean(),
+            source=SourceInformation(
+                description=(
+                    "The cost per average output is divided by the ratio of the "
+                    "capacity to the average output."
+                    + self._describe_capacity_scaling(element)
+                ),
+                metadata=self.metadata,
+            ),
+        )
 
     def get_existing_capacity_oil_conversion(
         self, element: ConversionTechnology
@@ -438,11 +522,11 @@ class ExistingVehicleCapacity(DatasetCollection):
         """
         Get the specific conversion CAPEX for the specified passenger car.
 
-        The purchase price of a car is scaled to the hourly mileage it can
-        deliver, which is a fraction of its average mileage: the fleet has to
-        be large enough to cover the peak of the daily driving profile. The
-        cars whose battery dominates their cost get a cost evolution rather
-        than a single value, since the battery cost falls towards 2040.
+        The purchase price of a car is scaled to its capacity: its average hourly
+        mileage, times the peak-to-average ratio of the charging profile for the
+        cars that charge along one. The cars whose battery dominates their cost
+        get a cost evolution rather than a single value, since the battery cost
+        falls towards 2040.
 
         Args:
             element (ConversionTechnology): The conversion technology element
@@ -453,11 +537,7 @@ class ExistingVehicleCapacity(DatasetCollection):
             CAPEX.
         """
         cars = cast(PassengerCarsCox, self.data["passenger_cars"])
-        passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
-        passenger_mileage = element.model.carriers["passenger_mileage"]
-        peak_demand_share = passenger_transport_db._get_peak_demand_share(
-            element=passenger_mileage
-        )
+        scaling = self._get_capacity_scaling(element).dropna()
         # demandreductioncircularity: per passenger-km per hour instead of per
         # vehicle-km per hour
         occupancy = cast(
@@ -471,33 +551,33 @@ class ExistingVehicleCapacity(DatasetCollection):
             df = None
         elif element.name in _BATTERY_CARS:
             evolution = self._get_capex_evolution_passenger(element, cars, capex)
-            nodal = 1 / peak_demand_share.dropna() / occupancy
+            nodal = 1 / scaling / occupancy
             df = pd.DataFrame(
                 np.outer(evolution, nodal), index=evolution.index, columns=nodal.index
             )
             df.index.name = "year"
         else:
-            df = capex / peak_demand_share.dropna() / occupancy
+            df = capex / scaling / occupancy
             df.index.name = "node"
             df.name = "capex_specific_conversion"
 
         attr = element.capex_specific_conversion
         return attr.set_data(
             df=df,
-            default_value=float(capex / peak_demand_share.mean() / occupancy),
+            default_value=float(capex / scaling.mean() / occupancy),
             source=SourceInformation(
                 description=(
                     f"The specific conversion CAPEX of {element.name} is the "
                     "purchase price of the lower medium car of Cox et al. "
                     "(2020), taken at the manufacturing cost rather than at "
                     "the consumer price, i.e. divided by the markup factor. "
-                    "It is divided by the hourly mileage of the car and "
-                    "adjusted for the peak demand share. Monetary values are "
-                    f"rebased from {cars.MONEY_YEAR} to "
+                    "It is divided by the hourly mileage of the car. Monetary "
+                    f"values are rebased from {cars.MONEY_YEAR} to "
                     f"{element.settings.time.price_year} Euro using ECB "
                     "HICP inflation. It is converted from vehicle-km to "
                     f"passenger-km with an occupancy of {occupancy:.3f} "
                     "(Germany, KBA and Statistical Pocketbook)."
+                    + self._describe_capacity_scaling(element)
                     + (
                         " The battery share of the price follows the battery "
                         "cost of Cox et al. from the reference year to their "

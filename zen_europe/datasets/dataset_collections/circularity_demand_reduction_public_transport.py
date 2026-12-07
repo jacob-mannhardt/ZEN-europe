@@ -28,37 +28,37 @@ from zen_creator import (
 )
 from zen_creator.datasets.datasets.metadata import MetadataTree
 
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_bus_cooney import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_bus_cooney import (  # noqa: E501
     CircularityDemandReductionBusCooney,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_bus_sistig import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_bus_sistig import (  # noqa: E501
     CircularityDemandReductionBusSistig,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_czerlinski import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_czerlinski import (  # noqa: E501
     CircularityDemandReductionPublicTransportCzerlinski,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_eea import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_eea import (  # noqa: E501
     CircularityDemandReductionPublicTransportEEA,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_enerdata import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_enerdata import (  # noqa: E501
     CircularityDemandReductionPublicTransportEnerdata,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_miraftabzadeh import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_public_transport_miraftabzadeh import (  # noqa: E501
     CircularityDemandReductionPublicTransportMiraftabzadeh,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_bombardier import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_bombardier import (  # noqa: E501
     CircularityDemandReductionTrainBombardier,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_gleave import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_gleave import (  # noqa: E501
     CircularityDemandReductionTrainGleave,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_thameslink import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_train_thameslink import (  # noqa: E501
     CircularityDemandReductionTrainThameslink,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_tram_guerrieri import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_tram_guerrieri import (  # noqa: E501
     CircularityDemandReductionTramGuerrieri,
 )
-from zen_europe.datasets.datasets.technology.circularity_demand_reduction_tram_mondal import (
+from zen_europe.datasets.datasets.technology.circularity_demand_reduction_tram_mondal import (  # noqa: E501
     CircularityDemandReductionTramMondal,
 )
 from zen_europe.utils.constants import Constants
@@ -243,18 +243,20 @@ class CircularityDemandReductionPublicTransport(DatasetCollection):
             description = (
                 f"Variable opex of {element.name}: "
                 f"{sistig.get_opex_variable_per_vkm(element.name):.3f} Euro per "
-                f"vehicle-km divided by the average occupancy of {occupancy:.0f} passengers."
+                f"vehicle-km divided by the average occupancy of {occupancy:.0f} "
+                "passengers."
             )
             names: tuple[str, ...] = ("sistig", "czerlinski", "eea")
         elif element.name == "tram_metro":
             sistig = cast(CircularityDemandReductionBusSistig, self.data["sistig"])
             value = sistig.get_opex_variable_per_pkm(element.name)
-            description = "Variable opex of tram_metro "  # todo; roughly based on the source but check if a better source is available
+            # todo: roughly based on the source, check if a better source is available
+            description = "Variable opex of tram_metro per passenger-km."
             names = ("sistig",)
         else:
             gleave = cast(CircularityDemandReductionTrainGleave, self.data["gleave"])
             value = gleave.get_opex_variable_per_pkm()
-            description = "Variable opex of a regional train per passenger-km "
+            description = "Variable opex of a regional train per passenger-km."
             names = ("gleave",)
         return attr.set_data(
             default_value=value,
@@ -268,9 +270,6 @@ class CircularityDemandReductionPublicTransport(DatasetCollection):
         """Fixed opex per unit of capacity and year (thesis Table 3.2)."""
         sistig = cast(CircularityDemandReductionBusSistig, self.data["sistig"])
         value = sistig.get_opex_fixed(element.name)
-        description = (
-            f"Fixed opex of {element.name}, {value} Euro per (pkm/h) and year "
-        )
         attr = element.opex_specific_fixed
         return attr.set_data(
             default_value=value,
@@ -311,7 +310,8 @@ class CircularityDemandReductionPublicTransport(DatasetCollection):
             unit="1",
             source=AssumptionInformation(
                 description=(
-                    f"Lifetime of a regional train of {TRAIN_LIFETIME} years (assumption) "
+                    f"Lifetime of a regional train of {TRAIN_LIFETIME} years "
+                    "(assumption)."
                 )
             ),
         )

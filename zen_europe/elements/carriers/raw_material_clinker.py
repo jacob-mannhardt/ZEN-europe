@@ -36,7 +36,8 @@ class RawMaterialClinker(Carrier):
             unit=self.power_unit,
             source=AssumptionInformation(
                 description=(
-                    "Raw material for clinker (limestone, clay, shale) is available without limits."
+                    "Raw material for clinker (limestone, clay, shale) is available "
+                    "without limits."
                 ),
             ),
         )

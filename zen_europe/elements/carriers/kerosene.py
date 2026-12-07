@@ -66,8 +66,10 @@ class Kerosene(Carrier):
             settings=self.settings, source_path=self.model.source_path
         )
         attr = carrier_availability.get_kerosene_demand(element=self)
-        # demandreductioncircularity: scenarios Efficiency improvements, Consumer demand reduction and Crisis (thesis UB)
-        attr.add_scenarios(demand_reduction_scenarios(self.name))
+        # demandreductioncircularity: scenarios Efficiency improvements, Consumer
+        # demand reduction and Crisis (thesis UB)
+        if self.settings.scenario.circularity_demand_reduction:
+            attr.add_scenarios(demand_reduction_scenarios(self.name))
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr
