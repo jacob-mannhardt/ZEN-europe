@@ -59,6 +59,7 @@ class ConcreteFineCollection(ConversionTechnology):
         """
         attr = self.lifetime
         attr.set_data(
+            # TODO: check the lifetime assumption (MSc thesis input, no source)
             default_value=20,
             source=AssumptionInformation(
                 description=(
@@ -76,6 +77,8 @@ class ConcreteFineCollection(ConversionTechnology):
         The fines are the cement fraction of the concrete waste, so about 7.27 t
         of concrete waste give one ton of fines.
         """
+        # TODO: check the assumption that the fines are the cement fraction of the
+        # concrete waste, and move the use of the Li dataset into a collection
         li_dataset = ConcreteCompositionLi(source_path=self.source_path)
         waste = li_dataset.get_concrete_per_cement()
         attr = self.conversion_factor
@@ -89,6 +92,8 @@ class ConcreteFineCollection(ConversionTechnology):
                 },
                 {
                     "electricity": {
+                        # TODO: check the electricity assumption (MSc thesis input,
+                        # no source)
                         "default_value": 0.00171 / 1000,
                         "unit": "GWh/tproduct",
                     }
@@ -113,6 +118,7 @@ class ConcreteFineCollection(ConversionTechnology):
         """
         attr = self.capex_specific_conversion
         attr.set_data(
+            # TODO: check the capex assumption (MSc thesis input, no source)
             default_value=110000,
             unit="Euro/(tproduct/h)",
             source=AssumptionInformation(
@@ -131,6 +137,7 @@ class ConcreteFineCollection(ConversionTechnology):
         """
         attr = self.opex_specific_variable
         attr.set_data(
+            # TODO: check the variable opex assumption (MSc thesis input, no source)
             default_value=15,
             unit="Euro/tproduct",
             source=AssumptionInformation(

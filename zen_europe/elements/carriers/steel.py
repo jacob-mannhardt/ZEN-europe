@@ -66,8 +66,9 @@ class Steel(Carrier):
         steel_demand = SteelDemand(source_path=self.model.source_path)
         attr = steel_demand.get_steel_demand(element=self)
         # demandreductioncircularity: scenarios 2, 4 and 5 (thesis UB)
-        if self.settings.scenario.circularity_demand_reduction:
-            attr.add_scenarios(demand_reduction_scenarios(self.name))
+        attr.add_scenarios(
+            demand_reduction_scenarios(self.name, self.settings.scenario)
+        )
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

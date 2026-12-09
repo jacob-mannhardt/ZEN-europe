@@ -165,48 +165,77 @@ class AgoraIndustrySteel(Dataset[pd.Series]):
         self, element: ConversionTechnology
     ) -> dict[str, float]:
         """
-        Get the raw conversion factor of steel production technologies (GWh/t).
+        Get the raw conversion factor of steel production technologies: the energy
+        inputs in GWh/t and the scrap steel input in t/t. The EAF melts scrap only;
+        the primary routes add scrap to the hot metal or DRI.
         """
-        conversion_factor = {
-            "BF_BOF": {"hard_coal": (14.8 + 4.7)},  # GJ/tproduct
+        return {
+            carrier: (
+                value
+                if carrier == "scrap_steel"
+                else value / (Constants.GJ_PER_MWH * 1000)  # GJ to GWh
+            )
+            for carrier, value in self._get_inputs(element.name).items()
+        }
+
+    def get_scrap_steel_input(self, technology: str) -> float:
+        """
+        Get the scrap steel input of a steel production technology in t per t of
+        crude steel.
+        """
+        return self._get_inputs(technology)["scrap_steel"]
+
+    def _get_inputs(self, technology: str) -> dict[str, float]:
+        """
+        Get the inputs of a steel production technology per t of crude steel.
+        """
+        inputs = {  # energy in GJ/tproduct, scrap_steel in tproduct/tproduct
+            "BF_BOF": {"hard_coal": (14.8 + 4.7), "scrap_steel": 0.19},
             "NG_DRI": {
                 "natural_gas": 10.5,
                 "electricity": (0.25 + 1.24),
                 "hard_coal": 0.07,
-            },  # GJ/tproduct
+                "scrap_steel": 0.19,
+            },
             "H2_DRI": {
                 "hydrogen": 8.25,
                 "electricity": (0.29 + 1.77),
                 "hard_coal": 0.53,
-            },  # GJ/tproduct
-            "EAF": {"electricity": 2.46, "hard_coal": 0.37},  # GJ/tproduct
+                "scrap_steel": 0.19,
+            },
+            "EAF": {"electricity": 2.46, "hard_coal": 0.37, "scrap_steel": 1.1},
         }
-        assert element.name in conversion_factor, (
-            f"Element {element.name} not found" "in conversion_factor."
-        )
-        data = conversion_factor[element.name]
-        for carrier, value in data.items():
-            data[carrier] = value / (Constants.GJ_PER_MWH * 1000)  # convert GJ to GWh
-        return data
+        assert technology in inputs, f"Technology {technology} not found in inputs."
+        return inputs[technology]
 
     def get_conversion_factor(self, element: ConversionTechnology) -> Attribute:
         """Get the conversion factor of steel production technologies.
 
-        The flows are taken from the different steel production technologies and
-        their flow charts.
+        The energy flows and the scrap steel input are taken from the different
+        steel production technologies and their flow charts.
         """
         data = self.get_raw_conversion_factor(element)
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
-                {carrier: {"default_value": value, "unit": "GWh/tproduct"}}
+                {
+                    carrier: {
+                        "default_value": value,
+                        "unit": (
+                            "tproduct/tproduct"
+                            if carrier == "scrap_steel"
+                            else "GWh/tproduct"
+                        ),
+                    }
+                }
                 for carrier, value in data.items()
             ],
             source=SourceInformation(
                 description=(
                     "The conversion factor of steel production technologies is derived "
                     "from Agora Industry (2021), 'Low-carbon technologies for the "
-                    "global steel transformation'."
+                    "global steel transformation', including a scrap steel input of "
+                    f"{data['scrap_steel']} t per t of crude steel."
                 ),
                 metadata=self.metadata,
             ),

@@ -70,6 +70,10 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
 
     # demandreductioncircularity: raw material (limestone, clay, shale) per t clinker
     RAW_MATERIAL_PER_CLINKER = 1.55  # t raw material/t clinker
+    # demandreductioncircularity: material input when recycled concrete fines replace
+    # 10 mass-% of the raw material mixture, Technology Paper 20, p. 81
+    RAW_MATERIAL_DECREASE_WITH_FINES = 0.16  # t raw material/t clinker
+    RECYCLED_CONCRETE_FINES_INCREASE = 0.16  # t recycled concrete fines/t clinker
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -198,6 +202,46 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
                     f"About {self.RAW_MATERIAL_PER_CLINKER} t of raw material "
                     "(limestone, clay, shale) are needed per t of clinker (ECRA "
                     "(2022), Technology Papers 2022)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, cement_fines_for_clinker
+    def get_conversion_factor_cement_fines_for_clinker(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of cement_fines_for_clinker.
+
+        Recycled concrete fines replace the raw material at the ratio of Technology
+        Paper 20, applied to the raw material needed per t of clinker.
+
+        Returns:
+            Attribute: The conversion factor in t recycled concrete fines per t
+                clinker input material.
+        """
+        fines_per_raw_material = (
+            self.RECYCLED_CONCRETE_FINES_INCREASE
+            / self.RAW_MATERIAL_DECREASE_WITH_FINES
+        )
+        fines = fines_per_raw_material * self.RAW_MATERIAL_PER_CLINKER
+        attr = element.conversion_factor
+        attr.set_data(
+            default_value=[
+                {"concrete_fine": {"default_value": fines, "unit": "tproduct/tproduct"}}
+            ],
+            source=SourceInformation(
+                description=(
+                    "Replacing 10 mass-% of the raw material mixture with recycled "
+                    "concrete fines lowers the raw material input by "
+                    f"{self.RAW_MATERIAL_DECREASE_WITH_FINES} t and raises the fines "
+                    f"input by {self.RECYCLED_CONCRETE_FINES_INCREASE} t per t of "
+                    "clinker (ECRA (2022), Technology Paper 20). With "
+                    f"{self.RAW_MATERIAL_PER_CLINKER} t of raw material per t of "
+                    f"clinker, {fines:.2f} t of fines replace the raw material of "
+                    "one ton of clinker."
                 ),
                 metadata=self.metadata,
             ),

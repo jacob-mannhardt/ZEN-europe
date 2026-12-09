@@ -1,5 +1,6 @@
 from .ceramic_production_data import CeramicProductionData
 from .clinker_data import ClinkerData
+from .concrete_waste_generation import ConcreteWasteGeneration
 from .edges import Edges
 from .existing_capacity_photovoltaics import ExistingCapacityPhotovoltaics
 from .existing_capacity_pyrolysis import ExistingCapacityPyrolysis
@@ -18,6 +19,7 @@ from .technology_cost_database import TechnologyCostDatabase
 __all__ = [
     "Edges",
     "ClinkerData",
+    "ConcreteWasteGeneration",
     "MethanolDemand",
     "SteelDemand",
     "TechnologyCostDatabase",

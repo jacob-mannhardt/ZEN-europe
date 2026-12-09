@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.carrier.concrete_waste_eea import (
-    ConcreteWasteEEA,
+from zen_europe.datasets.dataset_collections.concrete_waste_generation import (
+    ConcreteWasteGeneration,
 )
 
 
@@ -69,5 +69,7 @@ class ConcreteDemolishmentOverproduction(ConversionTechnology):
         Return the conversion factor of concrete demolishment.
 
         """
-        eea_dataset = ConcreteWasteEEA(source_path=self.source_path)
-        return eea_dataset.get_conversion_factor_concrete_demolishment(self)
+        concrete_waste = ConcreteWasteGeneration(
+            settings=self.settings, source_path=self.source_path
+        )
+        return concrete_waste.get_conversion_factor_concrete_demolishment(self)

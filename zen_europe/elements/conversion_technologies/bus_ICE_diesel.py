@@ -77,7 +77,7 @@ class Bus_ICE_diesel(ConversionTechnology):
         """
         public_transport = PublicTransportVehicles(self.source_path)
         attr = public_transport.get_conversion_factor(element=self)
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(
                 Scenario(
                     EFFICIENCY_IMPROVEMENTS,

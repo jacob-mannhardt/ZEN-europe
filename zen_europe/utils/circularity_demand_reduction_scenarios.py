@@ -13,6 +13,8 @@ from typing import Any
 
 from zen_creator import Scenario
 
+from zen_europe.settings.scenario import ScenarioSettings
+
 # scenario names
 COMPACT_CITIES = "compact_cities"
 INDUSTRIAL_CIRCULAR_PUSH = "industrial_circular_push"
@@ -95,11 +97,6 @@ DEMAND_FACTORS: dict[str, dict[str, float]] = {
     },
 }
 
-# industrial circular push: scrap steel availability from the upper-bound JRC
-# projection (secondary steel ~70% above 2018, ~77% share in 2050) instead of
-# the lower bound (JRC 2021 )
-SCRAP_STEEL_AVAILABILITY_FACTOR = 1.29
-
 # efficiency improvements: EAF process efficiency, -15% electricity per tonne
 # of crude steel (Material Economics 2019 )
 EAF_ELECTRICITY_FACTOR = 0.85
@@ -156,19 +153,23 @@ TRANSPORT_EFFICIENCY_FACTORS: dict[str, float] = {
 }
 
 
-def demand_reduction_scenarios(carrier_name: str) -> list[Scenario]:
+def demand_reduction_scenarios(
+    carrier_name: str, scenario_settings: ScenarioSettings
+) -> list[Scenario]:
     """Return the demand scenarios of a carrier, applied as a factor on the demand.
 
     Args:
         carrier_name: Name of the carrier, e.g. 'steel'.
+        scenario_settings: The scenario settings, which select the scenarios.
 
     Returns:
-        list[Scenario]: One scenario per entry in DEMAND_FACTORS, empty if the
-            carrier has no demand scenarios.
+        list[Scenario]: One scenario per entry in DEMAND_FACTORS that is switched
+            on, empty if the carrier has none.
     """
     return [
         Scenario(name, file_op=factor)
         for name, factor in DEMAND_FACTORS.get(carrier_name, {}).items()
+        if getattr(scenario_settings, name)
     ]
 
 

@@ -87,7 +87,7 @@ class ICE_petrol(ConversionTechnology):
         occupancy = CarOccupancyKBA(self.source_path)
         attr = occupancy.convert_to_pkm(attr)
         # demandreductioncircularity: efficiency improvements, powertrain efficiency
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(
                 Scenario(
                     EFFICIENCY_IMPROVEMENTS,

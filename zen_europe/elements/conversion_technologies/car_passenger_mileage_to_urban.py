@@ -127,7 +127,7 @@ class CarPassengerMileageToUrban(ConversionTechnology):
         passenger_transport = UrbanRegionalTransportDemand(
             self.settings, self.source_path
         )
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.compact_cities:
             attr.add_scenarios(
                 Scenario(
                     COMPACT_CITIES,

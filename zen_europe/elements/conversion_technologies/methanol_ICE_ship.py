@@ -85,7 +85,7 @@ class MethanolICEShip(ConversionTechnology):
         )
         attr.set_data(default_value=cf, source=source)
         # demandreductioncircularity: efficiency improvements scenario
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(efficiency_scenario(attr.default_value, self.name))
         return attr
 

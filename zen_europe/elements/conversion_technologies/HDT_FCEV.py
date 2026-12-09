@@ -82,7 +82,7 @@ class HDT_FCEV(ConversionTechnology):
         hdt_dataset = TruckTechnologiesICCT(source_path=self.source_path)
         attr = hdt_dataset.get_conversion_factor(element=self)
         # demandreductioncircularity: efficiency improvements scenario
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(efficiency_scenario(attr.default_value, self.name))
         return attr
 

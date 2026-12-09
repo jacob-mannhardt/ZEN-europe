@@ -335,13 +335,14 @@ The ``scenario`` settings switch on predefined sensitivities:
        sensitivity_demand: true
        sensitivity_discount_rate: true
        sensitivity_no_diffusion_rate: true
-       circularity_demand_reduction: true
+       crisis: true
        run_default_scenario: true
 
-``circularity_demand_reduction`` adds the five demand reduction and circularity
-scenarios ``compact_cities``, ``industrial_circular_push``,
-``efficiency_improvements``, ``consumer_demand_reduction`` and ``crisis``. Their
-factors are listed in ``zen_europe/utils/circularity_demand_reduction_scenarios.py``.
+The demand reduction and circularity scenarios each have a flag of the same
+name that adds them: ``compact_cities``, ``industrial_circular_push``,
+``efficiency_improvements`` and ``consumer_demand_reduction`` are on by default,
+``crisis`` is off. The factors of the scenarios are listed in
+``zen_europe/utils/circularity_demand_reduction_scenarios.py``.
 
 ``run_default_scenario`` does not add any scenario, but it decides whether
 the default values of the dataset are evaluated by ZEN-garden. 

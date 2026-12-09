@@ -6,12 +6,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from zen_creator.model import Model
 
-import pandas as pd
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
-from zen_europe.datasets.datasets.carrier.secondary_steel_share_jrc import (
-    SecondarySteelShareJRC,  # demandreductioncircularity
-)
+from zen_europe.datasets.dataset_collections.steel_demand import SteelDemand
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,  # demandreductioncircularity
 )
@@ -90,43 +87,26 @@ class SecondarySteelToSteel(ConversionTechnology):
         )
         return attr
 
-    # demandreductioncircularity: secondary steel share (JRC), min = max
-    # demand_share_* and input_share_* are defined in the ZEN-creator branch
-    # circularity_demand_reduction (tech_share_limits plugin)
-    def _set_demand_share_min(self) -> Attribute:
-        """
-        Return the minimum share of the steel demand met by secondary steel.
-
-        Industrial circular push: no minimum share (thesis Table 3.6).
-        """
-        jrc_dataset = SecondarySteelShareJRC(source_path=self.model.source_path)
-        attr = jrc_dataset.get_demand_share(self, self.demand_share_min)  # type: ignore[attr-defined]
-        assert attr.df is not None
-        if self.settings.scenario.circularity_demand_reduction:
-            attr.add_scenarios(
-                Scenario(
-                    INDUSTRIAL_CIRCULAR_PUSH,
-                    df=pd.Series(0.0, index=attr.df.index, name=attr.name),
-                )
-            )
-        return attr
-
-    # demandreductioncircularity: secondary steel share (JRC), min = max
+    # demandreductioncircularity: technically feasible secondary steel share
+    # (Material Economics); demand_share_max is defined in the tech_share_limits
+    # plugin of ZEN-garden
     def _set_demand_share_max(self) -> Attribute:
         """
         Return the maximum share of the steel demand met by secondary steel.
 
-        Industrial circular push: no maximum share (thesis Table 3.6); the split
-        is then limited by the scrap availability only.
+        The maximum is the technically feasible share, independent of the scrap
+        availability, which limits secondary steel below it. Industrial circular
+        push: the high recycling share of Material Economics.
         """
-        jrc_dataset = SecondarySteelShareJRC(source_path=self.model.source_path)
-        attr = jrc_dataset.get_demand_share(self, self.demand_share_max)  # type: ignore[attr-defined]
-        assert attr.df is not None
-        if self.settings.scenario.circularity_demand_reduction:
+        steel_demand = SteelDemand(source_path=self.model.source_path)
+        attr = steel_demand.get_demand_share_max(self)
+        if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,
-                    df=pd.Series(float("inf"), index=attr.df.index, name=attr.name),
+                    df=steel_demand.get_secondary_steel_share_max(
+                        self, high_recycling=True
+                    ),
                 )
             )
         return attr

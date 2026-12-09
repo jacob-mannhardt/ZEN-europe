@@ -55,8 +55,6 @@ class PlasticUseWorldPopulationReview(Dataset[pd.Series]):
         """
         Get the plastic consumption per node in t/h.
 
-        Nodes that are not in the raw file get 0, as in the MSc thesis.
-
         Args:
             nodes: The nodes of the model.
 

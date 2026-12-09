@@ -75,7 +75,7 @@ class Polymerisation(ConversionTechnology):
         """
         aidres_dataset = Aidres(source_path=self.source_path)
         attr = aidres_dataset.get_conversion_factor_polymerisation(self)
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(
                 Scenario(
                     EFFICIENCY_IMPROVEMENTS,

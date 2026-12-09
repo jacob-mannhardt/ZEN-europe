@@ -8,8 +8,8 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 
-from zen_europe.datasets.datasets.technology.cement_fines_cembureau import (
-    CementFinesCembureau,
+from zen_europe.datasets.datasets.technology.ecra_technology_papers import (
+    ECRATechnologyPapers,
 )
 
 
@@ -76,5 +76,8 @@ class CementFinesForClinker(ConversionTechnology):
         Return the conversion factor of cement fines for clinker.
 
         """
-        cembureau_dataset = CementFinesCembureau(source_path=self.source_path)
-        return cembureau_dataset.get_conversion_factor_cement_fines_for_clinker(self)
+        # TODO: ECRA (2022), Technology Paper 20, p. 80, limits recycled concrete
+        # fines to about 10 mass-% of the raw material mixture, because their sand
+        # content must be balanced with limestone. The model has no such limit yet.
+        ecra_dataset = ECRATechnologyPapers(source_path=self.source_path)
+        return ecra_dataset.get_conversion_factor_cement_fines_for_clinker(self)

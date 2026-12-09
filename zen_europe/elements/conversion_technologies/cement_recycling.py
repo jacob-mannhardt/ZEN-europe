@@ -134,7 +134,7 @@ class CementRecycling(ConversionTechnology):
         )
         kulisch_dataset = CementRecyclingKulisch(source_path=self.source_path)
         share = kulisch_dataset.get_recoverable_share()
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,

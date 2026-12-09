@@ -21,6 +21,10 @@ class PassengerTransportProfileMedvid(Dataset[pd.DataFrame]):
     total. The shapes are based on empirical studies of public transport usage
     (Medvid et al. 2020) and of peak-period travel of private cars (Wemegah et al.
     2018); the exact hourly values are not taken from a table in these studies.
+
+    TODO maybe get from the EU-Wide Passenger Mobility Survey?
+    https://op.europa.eu/en/publication-detail/-/publication/adfc18f1-80e1-11ed-9887-01aa75ed71a1
+    https://op.europa.eu/en/publication-detail/-/publication/1cbcb9d3-7752-11f1-bf5e-01aa75ed71a1
     """
 
     name = "passenger_transport_profile_medvid"

@@ -38,8 +38,9 @@ class PlasticUse(Carrier):
         attr = olefin_demand.get_plastic_use_demand(element=self)
         # demandreductioncircularity: scenarios Industrial circular push, Consumer
         # demand reduction and Crisis (thesis UB)
-        if self.settings.scenario.circularity_demand_reduction:
-            attr.add_scenarios(demand_reduction_scenarios(self.name))
+        attr.add_scenarios(
+            demand_reduction_scenarios(self.name, self.settings.scenario)
+        )
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

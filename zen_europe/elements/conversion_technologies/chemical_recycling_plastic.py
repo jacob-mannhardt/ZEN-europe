@@ -142,7 +142,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,
@@ -183,7 +183,7 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,

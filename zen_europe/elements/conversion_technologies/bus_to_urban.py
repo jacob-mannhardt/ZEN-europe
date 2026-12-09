@@ -124,7 +124,7 @@ class BusToUrban(ConversionTechnology):
         )
         attr = passenger_transport.get_demand_share(self, self.demand_share_max, "max")  # type: ignore[attr-defined]
         assert attr.df is not None
-        if self.settings.scenario.circularity_demand_reduction:
+        if self.settings.scenario.compact_cities:
             attr.add_scenarios(
                 Scenario(
                     COMPACT_CITIES,

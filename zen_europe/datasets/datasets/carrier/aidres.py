@@ -100,7 +100,6 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             header=12,
         ).set_index("NUTS ID")
         cement_demand = prod_flow["Cement (kt/y)"]
-        steel_demand = prod_flow["Steel (kt/y)"]
         methanol_sheet = pd.read_excel(
             self.path / "AIDRES_demand_database.xlsx",
             sheet_name="Methanol (PJ per y)",
@@ -113,9 +112,6 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
 
         data = {
             "clinker": cement_demand.to_frame(name="demand"),
-            "primary_steel": steel_demand.to_frame(name="demand"),
-            "secondary_steel": steel_demand.to_frame(name="demand"),
-            "steel": steel_demand.to_frame(name="demand"),  # demandreductioncircularity
             # demandreductioncircularity: concrete use is derived from cement demand
             "concrete_use": cement_demand.to_frame(name="demand"),
             "methanol": methanol_demand.to_frame(name="demand"),
@@ -126,7 +122,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
     # -------- methods ------------------------
     def get_demand(self, element: Carrier) -> pd.DataFrame:
         """
-        Get the demand of cement, steel, or methanol from the Aidres dataset.
+        Get the demand of cement or methanol from the Aidres dataset.
 
         This method retrieves the demand data for the
         specified carrier from the Aidres dataset

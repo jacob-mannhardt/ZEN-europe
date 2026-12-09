@@ -46,12 +46,12 @@ class H2_DRI(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carrier of H2-DRI to hydrogen, electricity and hard
-        coal.
+        Sets the input carrier of H2-DRI to hydrogen, electricity, hard coal
+        and scrap steel.
         """
         return Attribute(
             name="input_carrier",
-            default_value=["hydrogen", "electricity", "hard_coal"],
+            default_value=["hydrogen", "electricity", "hard_coal", "scrap_steel"],
             element=self,
         )
 

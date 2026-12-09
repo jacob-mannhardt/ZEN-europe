@@ -133,10 +133,6 @@ class BritishGeologicalSurvey(Dataset[dict[str, pd.DataFrame]]):
         )
         return {"crude_steel": crude_steel, "finished_cement": finished_cement}
 
-    def get_crude_steel_production(self) -> pd.DataFrame:
-        """Return annual European crude-steel production in tonnes per year."""
-        return self.data["crude_steel"].copy()
-
     def get_mean_crude_steel_production(self) -> pd.Series:
         """Return mean 2020-2024 crude-steel production in tonnes per year."""
         return self.data["crude_steel"].mean(axis=1)

@@ -46,10 +46,12 @@ class BF_BOF(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carrier of BF-BOF to hard coal.
+        Sets the input carrier of BF-BOF to hard coal and scrap steel.
         """
         return Attribute(
-            name="input_carrier", default_value=["hard_coal"], element=self
+            name="input_carrier",
+            default_value=["hard_coal", "scrap_steel"],
+            element=self,
         )
 
     def _set_output_carrier(self) -> Attribute:
