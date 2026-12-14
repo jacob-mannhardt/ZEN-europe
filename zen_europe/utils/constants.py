@@ -20,6 +20,11 @@ class Constants:
 
     HOURS_PER_WEEK: float = 168
 
+    MODEL_HOURS_AFTER_UTC: int = 1
+    """The model hours are CET (UTC+1, without daylight saving): hour 0 is
+    midnight in Central Europe, as in the ENTSO-E data. Series in UTC are shifted
+    by this many hours."""
+
     GJ_PER_MWH: float = 3.6
     """1 MWh = 3.6 GJ, from the definition 1 Wh = 3600 J. Also MJ per kWh and PJ per
     TWh."""

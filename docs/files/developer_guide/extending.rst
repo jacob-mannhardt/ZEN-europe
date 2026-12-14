@@ -88,7 +88,10 @@ to know about the source or the part of the source that is used.
   a dict of them.
 - Convert the data to the conventions of the model here: country codes as
   NUTS0 codes (see ``zen_europe/utils/utils.py``), ZEN-europe technology and
-  carrier names, integer years, and consistent units.
+  carrier names, integer years, and consistent units. Hourly series are in
+  model hours, CET (UTC+1, without daylight saving), as the ENTSO-E data: shift
+  series in UTC with ``utc_to_model_hours`` and profiles in local time with
+  ``shift_by_timezone``.
 
 4. Expose attributes through ``get_<attribute>()``
 --------------------------------------------------

@@ -5,6 +5,10 @@ from typing import TYPE_CHECKING, Any, Dict, cast
 from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
 )
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PASSENGER_MODES,
+    PassengerTransportDemand,
+)
 from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
     PublicTransportVehicles,  # demandreductioncircularity
 )
@@ -41,19 +45,19 @@ from zen_creator import (
 from zen_creator.utils.settings import Settings
 
 from zen_europe.utils.constants import Constants
-from zen_europe.utils.utils import format_capacity_existing
+from zen_europe.utils.utils import (
+    calculate_capacity_addition_from_cumulative,
+    format_capacity_existing,
+)
 
 # The capacity of a passenger car is the mileage it delivers per hour.
 # demandreductioncircularity: in passenger-km per hour instead of vehicle-km
 _PASSENGER_CAPEX_UNIT = "Euro/(pkm/h)"
-# demandreductioncircularity: the vehicles that charge along a charging profile
-# (their max_load, normalised to its peak). Their output goes into a mileage pool
-# with a buffer storage that shifts it to the hours of the demand. Their capacity
-# is the output at the peak of the charging profile, i.e. the average output
-# times the peak-to-average ratio of the profile, so that they deliver their real
-# annual mileage. The other vehicles have no max_load and produce into the same
-# buffered pools, so their capacity is their average output.
-_CHARGED_VEHICLES = ["BEV", "bus_BEV"]
+# demandreductioncircularity: the passenger vehicles (cars, buses, trams/metros,
+# trains) drive along the profile of their mode (their max_load, normalised to
+# its peak), so their capacity is the output at the peak of the profile, i.e. the
+# average output times the peak-to-average ratio of the profile, and they deliver
+# their real annual mileage.
 # Passenger cars whose purchase price is dominated by the battery, and which
 # therefore follow the battery cost evolution of Cox et al. (2020).
 _BATTERY_CARS = ["BEV", "PHEV"]
@@ -119,33 +123,40 @@ class ExistingVehicleCapacity(DatasetCollection):
             ),
             "car_occupancy": CarOccupancyKBA(self.source_path),
             "public_transport": PublicTransportVehicles(self.source_path),
+            "passenger_transport_demand": PassengerTransportDemand(
+                self.settings, self.source_path
+            ),
         }
+
+    def _follows_driving_profile(self, element: ConversionTechnology) -> bool:
+        """Whether a vehicle is a passenger vehicle that drives along the profile
+        of its mode."""
+        reference_carrier = cast(list[str], element.reference_carrier.default_value)
+        return reference_carrier[0] in PASSENGER_MODES
 
     def _get_capacity_scaling(self, element: ConversionTechnology) -> pd.Series:
         """Get the ratio of the capacity of a vehicle to its average output per
-        node: the peak-to-average ratio of the charging profile for the vehicles
-        that follow one, 1 for the others."""
-        passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
-        scaling = passenger_transport_db._get_peak_demand_share(
-            element=element.model.carriers["passenger_mileage"]
-        )
-        if element.name not in _CHARGED_VEHICLES:
-            scaling = pd.Series(1.0, index=scaling.index)
+        node: the peak-to-average ratio of the profile of its mode for the
+        passenger vehicles, 1 for the other vehicles."""
+        demand = cast(PassengerTransportDemand, self.data["passenger_transport_demand"])
+        if not self._follows_driving_profile(element):
+            nodes = pd.Index(element.model.config.system.set_nodes, name="node")
+            return pd.Series(1.0, index=nodes)
+        scaling = demand.get_peak_to_average(element)
         scaling.index.name = "node"
         return scaling
 
     def _describe_capacity_scaling(self, element: ConversionTechnology) -> str:
         """Describe how the capacity of a vehicle relates to its average output."""
-        if element.name in _CHARGED_VEHICLES:
+        if self._follows_driving_profile(element):
             return (
-                f" The capacity of {element.name} is its output at the peak of its "
-                "charging profile (the passenger car driving profile of the "
-                "standard load profiles), i.e. the average output times the "
-                "peak-to-average ratio of the profile."
+                f" The capacity of {element.name} is its output at the peak of the "
+                "hourly profile of its passenger transport mode, i.e. the average "
+                "output times the peak-to-average ratio of the profile."
             )
         return (
-            f" {element.name} has no charging profile and produces into a mileage "
-            "pool with a buffer storage, so its capacity is its average output."
+            f" {element.name} has no driving profile, so its capacity is its "
+            "average output."
         )
 
     def get_existing_capacity_passenger(
@@ -307,8 +318,8 @@ class ExistingVehicleCapacity(DatasetCollection):
 
         The new bus registrations of each year are multiplied by the average
         mileage of one bus (the bus passenger-km of the Statistical Pocketbook
-        divided by the bus fleet of the last year) and, for the battery electric
-        buses, by the peak-to-average ratio of their charging profile.
+        divided by the bus fleet of the last year), times the peak-to-average
+        ratio of the bus profile.
 
         Args:
             element (ConversionTechnology): bus_ICE_diesel or bus_BEV.
@@ -341,23 +352,65 @@ class ExistingVehicleCapacity(DatasetCollection):
         data = format_capacity_existing(capacity_existing.stack().astype(float))
         return data
 
-    def get_capex_specific_conversion_bus(
+    def get_existing_capacity_from_demand(
         self, element: ConversionTechnology
     ) -> Attribute:
-        """Get the specific conversion CAPEX of a bus per unit of capacity.
+        """Get the existing capacity of trams/metros or trains.
 
-        demandreductioncircularity: the CAPEX per average output of one bus, divided
-        by the ratio of the capacity to the average output.
+        No source reports the fleets of trams, metros and trains with their age,
+        so the fleet is the one that delivers the passenger-km of the time series
+        year at the peak of the profile of the mode, built evenly over the
+        lifetime before the reference year.
+
+        Args:
+            element (ConversionTechnology): tram_metro or train.
+
+        Returns:
+            Attribute: The existing capacity in million pkm per hour.
+        """
+        demand = cast(PassengerTransportDemand, self.data["passenger_transport_demand"])
+        mode = demand.get_vehicle_mode(element)
+        annual = demand.get_annual_demand(mode, element)  # mpkm/a
+        peak = annual / Constants.HOURS_PER_YEAR * self._get_capacity_scaling(element)
+        capacity_addition = calculate_capacity_addition_from_cumulative(
+            peak.to_frame(element.settings.time.reference_year - 1), element
+        )
+        return element.capacity_existing.set_data(
+            df=format_capacity_existing(capacity_addition),
+            unit="megapkm/h",
+            source=SourceInformation(
+                description=(
+                    f"The existing capacity of {element.name} delivers the "
+                    f"passenger-km of {mode} in the time series year (Statistical "
+                    "Pocketbook). No source reports the age of the fleet, so it is "
+                    "built evenly over the lifetime before the reference year."
+                    + self._describe_capacity_scaling(element)
+                ),
+                metadata=self.metadata,
+            ),
+        )
+
+    def get_capex_specific_conversion_public(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """Get the specific conversion CAPEX of a bus, tram/metro or train per
+        unit of capacity.
+
+        demandreductioncircularity: the CAPEX per average output of one vehicle,
+        divided by the ratio of the capacity to the average output.
         """
         public_transport = cast(PublicTransportVehicles, self.data["public_transport"])
         attr = public_transport.get_capex_specific_conversion(element)
         return self._per_capacity(element, attr)
 
-    def get_opex_specific_fixed_bus(self, element: ConversionTechnology) -> Attribute:
-        """Get the specific fixed OPEX of a bus per unit of capacity.
+    def get_opex_specific_fixed_public(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """Get the specific fixed OPEX of a bus, tram/metro or train per unit of
+        capacity.
 
-        demandreductioncircularity: the fixed OPEX per average output of one bus,
-        divided by the ratio of the capacity to the average output.
+        demandreductioncircularity: the fixed OPEX per average output of one
+        vehicle, divided by the ratio of the capacity to the average output.
         """
         public_transport = cast(PublicTransportVehicles, self.data["public_transport"])
         attr = public_transport.get_opex_specific_fixed(element)
@@ -368,7 +421,7 @@ class ExistingVehicleCapacity(DatasetCollection):
     ) -> Attribute:
         """Convert a cost per average output of a vehicle to a cost per unit of
         its capacity, per node."""
-        if element.name not in _CHARGED_VEHICLES:
+        if not self._follows_driving_profile(element):
             return attr
         scaling = self._get_capacity_scaling(element).dropna()
         value = float(cast(float, attr.default_value))
@@ -415,7 +468,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         fuel, consumers = _OIL_CONVERSION_CONSUMERS[element.name]
 
         fuel_demands = [
-            self._get_fleet_fuel_demand(
+            self.get_fleet_energy_demand(
                 cast(ConversionTechnology, element.model.elements[consumer]), fuel
             )
             for consumer in consumers
@@ -460,19 +513,25 @@ class ExistingVehicleCapacity(DatasetCollection):
             unit=_OIL_CONVERSION_CAPACITY_UNIT,
         )
 
-    def _get_fleet_fuel_demand(
+    def get_fleet_energy_demand(
         self, element: ConversionTechnology, carrier: str
     ) -> pd.Series:
-        """Fuel demand in GW of the existing fleet of one vehicle technology,
-        per node and year of construction."""
+        """Average demand of an input carrier in GW of the existing fleet of one
+        vehicle technology, per node and year of construction.
+
+        demandreductioncircularity: the capacity of the passenger vehicles is
+        their output at the peak of the profile of their mode, so it is divided
+        by the peak-to-average ratio to get the average output.
+        """
         reference_carrier = cast(list[str], element.reference_carrier.default_value)[0]
         if reference_carrier == _TRUCK_MILEAGE:
             fleet = self.get_existing_capacity_truck(element=element)
-        # demandreductioncircularity: diesel buses
+        # demandreductioncircularity: buses
         elif reference_carrier == _BUS_MILEAGE:
             fleet = self.get_existing_capacity_bus(element=element)
         else:
             fleet = self.get_existing_capacity_passenger(element=element)
+        fleet = fleet.div(self._get_capacity_scaling(element), level="node")
         return fleet * self._get_fuel_per_kilometre(element, carrier)
 
     @staticmethod

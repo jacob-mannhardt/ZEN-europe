@@ -1,6 +1,7 @@
 from .ammonia_ICE_ship import AmmoniaICEShip
 from .anaerobic_digestion import AnaerobicDigestion
 from .BEV import BEV
+from .BEV_charger import BEVCharger  # demandreductioncircularity
 from .BF_BOF import BF_BOF
 from .biomass_boiler import BiomassBoiler
 from .biomass_boiler_DH import BiomassBoilerDH
@@ -9,14 +10,8 @@ from .biomass_CHP import BiomassCHP
 from .biomass_plant import BiomassPlant
 from .biomethane_conversion import BiomethaneConversion
 from .bus_BEV import Bus_BEV  # demandreductioncircularity
+from .bus_BEV_charger import BusBEVCharger  # demandreductioncircularity
 from .bus_ICE_diesel import Bus_ICE_diesel  # demandreductioncircularity
-from .bus_to_urban import BusToUrban  # demandreductioncircularity
-from .car_passenger_mileage_to_regional import (  # demandreductioncircularity
-    CarPassengerMileageToRegional,
-)
-from .car_passenger_mileage_to_urban import (  # demandreductioncircularity
-    CarPassengerMileageToUrban,
-)
 from .carbon_storage import CarbonStorage
 from .cement_fines_for_clinker import (
     CementFinesForClinker,  # demandreductioncircularity
@@ -123,11 +118,7 @@ from .secondary_steel_to_steel import (
 )
 from .SMR import SMR
 from .train import Train  # demandreductioncircularity
-from .train_passenger_mileage_to_regional import (  # demandreductioncircularity
-    TrainPassengerMileageToRegional,
-)
 from .tram_metro import TramMetro  # demandreductioncircularity
-from .tram_metro_to_urban import TramMetroToUrban  # demandreductioncircularity
 from .waste_boiler_DH import WasteBoilerDH
 from .waste_boiler_industry import WasteBoilerIndustry
 from .waste_CHP import WasteCHP
@@ -221,13 +212,10 @@ __all__ = [
     # demandreductioncircularity: passenger transport chain
     "Bus_ICE_diesel",
     "Bus_BEV",
+    "BEVCharger",
+    "BusBEVCharger",
     "TramMetro",
     "Train",
-    "CarPassengerMileageToUrban",
-    "CarPassengerMileageToRegional",
-    "BusToUrban",
-    "TramMetroToUrban",
-    "TrainPassengerMileageToRegional",
     "HDT_diesel",
     "HDT_BET",
     "HDT_FCEV",

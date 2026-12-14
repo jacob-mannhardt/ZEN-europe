@@ -52,23 +52,6 @@ DEMAND_FACTORS: dict[str, dict[str, float]] = {
         # table but not in the thesis runs, added here (see the Excel overview)
         CRISIS: 0.92,
     },
-    # demandreductioncircularity: passenger transport chain
-    "urban_transport": {
-        # compact city design, more walking and cycling: -11% (Mason et al. [108])
-        COMPACT_CITIES: 0.89,
-        # remote work, trip avoidance, limited modal shift: -10% (EEA 2022 [135],
-        # Walsh et al. [136])
-        CONSUMER_DEMAND_REDUCTION: 0.90,
-        # lockdowns and travel restrictions, 2020 vs 2019: -21.6% (EU Statistical
-        # Pocketbook [59], ERF 2023 [142])
-        CRISIS: 0.784,
-    },
-    "regional_transport": {
-        # fewer commutes and business trips: -10% (EEA 2022 [135], ICCT [137])
-        CONSUMER_DEMAND_REDUCTION: 0.90,
-        # lockdowns and travel restrictions, 2020 vs 2019: -23.6% ([59], [142])
-        CRISIS: 0.764,
-    },
     # demandreductioncircularity: other final demands
     "kerosene": {
         # aircraft efficiency, aviation not modelled explicitly: -19.6% (IEA Net
@@ -114,10 +97,26 @@ RAW_MATERIAL_FOR_CLINKER_FACTOR = 0.85
 # polymerisation x0.85. Olefin stays 1 t/t to keep the mass balance
 POLYMERISATION_ENERGY_FACTOR = 0.85
 
-# demandreductioncircularity: passenger transport chain
-# compact cities: the share of urban car travel is set to 50% of each country's
-# 2019 share, as minimum and maximum (
-COMPACT_CITIES_CAR_SHARE_FACTOR = 0.5
+# demandreductioncircularity: passenger transport, see
+# dataset_collections/passenger_transport_demand.py. Factors on the demand of
+# urban transport (trips below 100 km: buses, trams/metros and the urban share of
+# the cars) and regional transport (trains and the regional share of the cars),
+# per scenario
+PASSENGER_DEMAND_FACTORS: dict[str, dict[str, float]] = {
+    # compact city design, more walking and cycling: -11% (Mason et al. [108])
+    COMPACT_CITIES: {"urban": 0.89},
+    # remote work, trip avoidance, fewer commutes and business trips: -10% (EEA
+    # 2022 [135], Walsh et al. [136], ICCT [137])
+    CONSUMER_DEMAND_REDUCTION: {"urban": 0.90, "regional": 0.90},
+    # lockdowns and travel restrictions, 2020 vs 2019: -21.6% urban, -23.6%
+    # regional (EU Statistical Pocketbook [59], ERF 2023 [142])
+    CRISIS: {"urban": 0.784, "regional": 0.764},
+}
+# consumer demand reduction: a slight modal shift on top of the reduction, the
+# passenger-km of trains and trams/metros grow by 20% by 2030 and the cars lose
+# the same passenger-km (compact cities: the growth of high-speed rail in the EU
+# Sustainable and Smart Mobility Strategy, see SustainableSmartMobilityStrategy)
+CONSUMER_RAIL_GROWTH = 0.2
 # efficiency improvements: factor on the energy input per passenger-km
 TRANSPORT_EFFICIENCY_FACTORS: dict[str, float] = {
     # powertrain efficiency, -15% (Dahham et al.)

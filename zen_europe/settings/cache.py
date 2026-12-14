@@ -33,6 +33,7 @@ class CacheSettings(SettingsCategory):
     overwrite_enspreso2: bool = False
     overwrite_windeurope: bool = False
     overwrite_world_bank_pink_sheet: bool = False
+    overwrite_car_driving_profile_ramp_mobility: bool = False
 
 
 class CacheArtifactKind(str, Enum):
@@ -111,6 +112,11 @@ CACHE_PROVIDERS = (
             "02-carrier/industry/jrc_idees/industry_*.feather",
             "02-carrier/transport/jrc_idees/passenger_car_vehicle_km.feather",
         ),
+    ),
+    CacheProvider(
+        "car_driving_profile_ramp_mobility",
+        CacheArtifactKind.DERIVED_CACHE,
+        ("02-carrier/transport/ramp_mobility/ramp_ev_consumption_profiles.feather",),
     ),
     CacheProvider(
         "unece",

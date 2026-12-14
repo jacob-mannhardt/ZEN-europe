@@ -1,13 +1,25 @@
-"""Tests for matching the passenger car registrations to the fleet."""
+"""Tests for the existing vehicle capacity: matching the passenger car
+registrations to the fleet and the fleets of trams/metros and trains."""
 
 from __future__ import annotations
 
+from typing import cast
+
 import pandas as pd
 import pytest
+from zen_creator import ConversionTechnology, Model
+from zen_creator.utils.settings import Settings
 
+import zen_europe.settings  # noqa: F401  (registers the categories)
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
+)
+from zen_europe.elements.carriers import TrainMileage, TramMetroMileage
+from zen_europe.elements.conversion_technologies import Train, TramMetro
+from zen_europe.utils.constants import Constants
 
 
 def _match(registrations: dict[str, list[float]], fleet: dict[str, float]):
@@ -42,3 +54,36 @@ def test_an_unknown_fleet_keeps_the_registrations() -> None:
 def test_a_fleet_without_registrations_is_spread_evenly() -> None:
     cars = _match({"A": [0, 0, 0, 0]}, {"A": 4})
     assert cars.loc["A"].tolist() == pytest.approx([2, 2])
+
+
+@pytest.mark.parametrize("vehicle", [TramMetro, Train])
+def test_rail_fleet_delivers_today_s_demand_at_the_peak(
+    model: Model, vehicle: type[ConversionTechnology]
+) -> None:
+    """The existing trams/metros and trains deliver the passenger-km of today at
+    the peak of their profile and are built evenly before the reference year."""
+    model.settings = Settings()
+    model.config.system.set_nodes = ["DE", "PL"]
+    for element_cls in (TramMetroMileage, TrainMileage, vehicle):
+        model.add_element(element_cls)
+    element = cast(ConversionTechnology, model.elements[vehicle.name])
+    for attribute in ("lifetime", "construction_time"):
+        element._build_attribute(attribute)
+    vehicles = ExistingVehicleCapacity(
+        settings=model.settings, source_path=model.source_path
+    )
+    capacity = cast(pd.Series, vehicles.get_existing_capacity_from_demand(element).df)
+    demand = PassengerTransportDemand(
+        settings=model.settings, source_path=model.source_path
+    )
+    mode = demand.get_vehicle_mode(element)
+    peak = (
+        demand.get_annual_demand(mode, element)
+        / Constants.HOURS_PER_YEAR
+        * demand.get_peak_to_average(element)
+    )
+    total = capacity.groupby(level="node").sum()
+    assert total.to_dict() == pytest.approx(peak.loc[total.index].to_dict())
+    vintages = cast(pd.Series, capacity.xs("DE", level="node"))
+    assert vintages.max() == pytest.approx(vintages.min())
+    assert vintages.index.max() < model.settings.time.reference_year

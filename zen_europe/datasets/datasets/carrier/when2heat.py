@@ -11,6 +11,7 @@ from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
 from zen_creator.utils.settings import Settings
 
+from zen_europe.utils.constants import Constants
 from zen_europe.utils.utils import ISO2_TO_NODE
 
 logger = logging.getLogger(__name__)
@@ -52,17 +53,18 @@ class When2Heat(Dataset[dict[str, pd.DataFrame]]):
     def _set_data(self) -> dict[str, pd.DataFrame]:
         data = pd.read_csv(self.path)
         time_series_year = self.settings.time.time_series_year
-        years = pd.to_datetime(data["utc_timestamp"]).dt.year
-        data_sel = data[years == time_series_year]
-        ts = pd.to_datetime(data_sel["utc_timestamp"])
+        # the model hours are CET (UTC+1, without daylight saving)
+        offset = pd.to_timedelta(Constants.MODEL_HOURS_AFTER_UTC, unit="h")
+        ts = pd.to_datetime(data["utc_timestamp"]) + offset
+        in_year = ts.dt.year == time_series_year
+        data_sel = data[in_year]
+        ts = ts[in_year]
         hour_of_year = (ts.dt.dayofyear - 1) * 24 + ts.dt.hour
         data_sel.index = hour_of_year
         data_sel = data_sel.drop(columns=["utc_timestamp", "cet_cest_timestamp"])
-        data_sel = data_sel.reindex(
-            range(data_sel.index.min(), data_sel.index.max() + 1),
-            method="ffill",
-            axis=0,
-        )
+        # hours missing in the source (the first model hour falls into the previous
+        # year in UTC) take the value of the hour before, or at the start after
+        data_sel = data_sel.reindex(range(data_sel.index.max() + 1)).ffill().bfill()
         country_idx = data_sel.columns.map(
             lambda x: (x.split("_")[0], "_".join(x.split("_")[1:]))
         )

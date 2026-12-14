@@ -60,6 +60,15 @@ class StatisticalPocketbookTransport(Dataset[dict[str, pd.Series]]):
                 sheet[str(time_series_year)].astype(str).str.replace(" ", ""),
                 errors="coerce",
             )
+        # some year columns of the raw file hold changes in % instead of pkm (the
+        # 2020 column of bus_mileage), which shows as negative values
+        for t, values in data.items():
+            if (values.dropna() < 0).any():
+                raise AssertionError(
+                    f"Sheet '{t}' of {self.path} has negative values in column "
+                    f"'{time_series_year}'; check that it holds pkm and not changes "
+                    "in %."
+                )
         return data
 
     # -------- methods ------------------------

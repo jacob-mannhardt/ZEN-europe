@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
-from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
-    PassengerMileageDemand,
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
 )
 from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
@@ -57,10 +57,11 @@ class BEV(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carrier of BEV to electricity.
+        Sets the input carrier of BEV to BEV_electricity, the electricity that
+        the BEV_charger charges into the car batteries.
         """
         return Attribute(
-            name="input_carrier", default_value=["electricity"], element=self
+            name="input_carrier", default_value=["BEV_electricity"], element=self
         )
 
     def _set_output_carrier(self) -> Attribute:
@@ -99,7 +100,7 @@ class BEV(ConversionTechnology):
                     EFFICIENCY_IMPROVEMENTS,
                     default_value=scale_conversion_factor(
                         attr.default_value,
-                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                        {"BEV_electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
                     ),
                 )
             )
@@ -150,7 +151,7 @@ class BEV(ConversionTechnology):
                         "to the fleet: cars in the fleet but not in these "
                         "registrations (older cars, used imports) are spread evenly "
                         "over them. The capacity is the output at the peak of the "
-                        "charging profile."
+                        "driving profile."
                     ),
                     metadata=vehicle_capacity.metadata,
                 ),
@@ -169,13 +170,13 @@ class BEV(ConversionTechnology):
 
     def _set_max_load(self) -> Attribute:
         """
-        Sets the maximum load of BEV.
+        Sets the maximum load of BEV to the driving profile.
 
         """
-        passenger_transport_db = PassengerMileageDemand(
+        transport_demand = PassengerTransportDemand(
             settings=self.model.settings, source_path=self.source_path
         )
-        return passenger_transport_db.get_max_load(element=self)
+        return transport_demand.get_max_load(element=self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
         """

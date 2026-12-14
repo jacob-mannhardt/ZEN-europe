@@ -165,6 +165,9 @@ _COST_COLUMNS = ["capex", "capex_bat_cur", "capex_bat_fut", "vopex"]
 # car only ever burns one of them.
 _CARRIER_PARAMETER = {
     "electricity": "conversion_factor_electricity",
+    # demandreductioncircularity: the BEV draws its electricity from the
+    # BEV_electricity that the BEV_charger takes from the grid
+    "BEV_electricity": "conversion_factor_electricity",
     "gasoline": "conversion_factor_fuel",
     "diesel": "conversion_factor_fuel",
     "natural_gas": "conversion_factor_fuel",

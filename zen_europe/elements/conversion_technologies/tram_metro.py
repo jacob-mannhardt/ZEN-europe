@@ -7,11 +7,18 @@ if TYPE_CHECKING:
     from zen_creator.model import Model
 
 from zen_creator import (
+    AssumptionInformation,
     Attribute,
     ConversionTechnology,
     Scenario,
 )
 
+from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
+    ExistingVehicleCapacity,
+)
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
+)
 from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
     PublicTransportVehicles,
 )
@@ -90,8 +97,10 @@ class TramMetro(ConversionTechnology):
         Sets the specific conversion CAPEX of tram_metro.
 
         """
-        public_transport = PublicTransportVehicles(self.source_path)
-        return public_transport.get_capex_specific_conversion(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_capex_specific_conversion_public(element=self)
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
@@ -106,5 +115,36 @@ class TramMetro(ConversionTechnology):
         Sets the specific fixed OPEX of tram_metro.
 
         """
-        public_transport = PublicTransportVehicles(self.source_path)
-        return public_transport.get_opex_specific_fixed(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_opex_specific_fixed_public(element=self)
+
+    def _set_max_load(self) -> Attribute:
+        """
+        Sets the maximum load of tram_metro to the tram and metro profile.
+
+        """
+        transport_demand = PassengerTransportDemand(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return transport_demand.get_max_load(element=self)
+
+    def _set_capacity_existing(self) -> Attribute:
+        """
+        Sets the existing capacity of tram_metro: the fleet that delivers the
+        passenger-km of today, built evenly over the lifetime.
+
+        """
+        if not self.settings.investment.use_existing_capacities:
+            return self.capacity_existing.set_data(
+                default_value=0,
+                df=None,
+                source=AssumptionInformation(
+                    description="We do not consider existing capacities."
+                ),
+            )
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_existing_capacity_from_demand(element=self)

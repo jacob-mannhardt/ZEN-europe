@@ -1,4 +1,4 @@
-# demandreductioncircularity: new carrier tram_metro_mileage (intermediate)
+# demandreductioncircularity: new carrier tram_metro_mileage
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -9,18 +9,49 @@ if TYPE_CHECKING:
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
+)
+from zen_europe.utils.demand_sensitivity import demand_sensitivity_scenarios
+
 
 class TramMetroMileage(Carrier):
     """TramMetroMileage carrier class.
 
-    Passenger-km delivered by trams and metros. Converted 1:1 into urban or
-    regional passenger transport by a dummy technology.
+    Passenger-km delivered by trams and metros.
     """
 
     name: str = "tram_metro_mileage"
 
     def __init__(self, model: Model, power_unit: str = "pkm/h"):
         super().__init__(model=model, power_unit=power_unit)
+
+    def _set_demand(self) -> Attribute:
+        """
+        Return the hourly passenger-km of the trams and metros and their
+        scenarios.
+
+        """
+        passenger_transport = PassengerTransportDemand(self.settings, self.source_path)
+        attr = passenger_transport.get_demand(self)
+        if self.settings.scenario.sensitivity_demand:
+            attr.add_scenarios(demand_sensitivity_scenarios(self.name))
+        return attr
+
+    def _set_price_shed_demand(self) -> Attribute:
+        """
+        Return the price of shed demand of the carrier.
+
+        """
+        if self.settings.availability.allow_all_demand_shedding:
+            return Attribute(
+                "price_shed_demand",
+                default_value=1e4,
+                element=self,
+                unit="Euro/pkm",
+            )
+        else:
+            return self.price_shed_demand
 
     def _set_availability_import(self) -> Attribute:
         """

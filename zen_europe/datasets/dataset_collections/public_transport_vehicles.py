@@ -98,7 +98,8 @@ _CAPACITY_SOURCE = {
 }
 _INPUT_CARRIER = {
     "bus_ICE_diesel": "diesel",
-    "bus_BEV": "electricity",
+    # the electricity that the bus_BEV_charger takes from the grid
+    "bus_BEV": "bus_BEV_electricity",
     "tram_metro": "electricity",
     "train": "electricity",
 }

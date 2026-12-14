@@ -17,6 +17,9 @@ from zen_creator import (
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
+)
 from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
     PublicTransportVehicles,
 )
@@ -94,8 +97,10 @@ class Bus_ICE_diesel(ConversionTechnology):
         Sets the specific conversion CAPEX of bus_ICE_diesel.
 
         """
-        public_transport = PublicTransportVehicles(self.source_path)
-        return public_transport.get_capex_specific_conversion(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_capex_specific_conversion_public(element=self)
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
@@ -110,8 +115,20 @@ class Bus_ICE_diesel(ConversionTechnology):
         Sets the specific fixed OPEX of bus_ICE_diesel.
 
         """
-        public_transport = PublicTransportVehicles(self.source_path)
-        return public_transport.get_opex_specific_fixed(element=self)
+        vehicle_capacity = ExistingVehicleCapacity(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return vehicle_capacity.get_opex_specific_fixed_public(element=self)
+
+    def _set_max_load(self) -> Attribute:
+        """
+        Sets the maximum load of bus_ICE_diesel to the bus profile.
+
+        """
+        transport_demand = PassengerTransportDemand(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return transport_demand.get_max_load(element=self)
 
     def _set_capacity_existing(self) -> Attribute:
         """
@@ -138,7 +155,7 @@ class Bus_ICE_diesel(ConversionTechnology):
                     "the new bus registrations of the UNECE dataset, the average "
                     "mileage of one bus (bus passenger-km of the Statistical "
                     "Pocketbook divided by the bus fleet). The capacity is the "
-                    "average output."
+                    "output at the peak of the bus profile."
                 ),
                 metadata=vehicle_capacity.metadata,
             ),

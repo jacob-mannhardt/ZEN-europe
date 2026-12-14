@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
-from zen_europe.datasets.dataset_collections.technology_diffusion import (
-    TechnologyDiffusion,
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
 )
 from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
     CarOccupancyKBA,  # demandreductioncircularity
@@ -144,7 +144,8 @@ class ICE_diesel(ConversionTechnology):
                         "construction are the UNECE new registrations within the "
                         "lifetime, matched to the fleet: cars in the fleet but not in "
                         "these registrations (older cars, used imports) are spread "
-                        "evenly over them. The capacity is the average output."
+                        "evenly over them. The capacity is the output at the peak "
+                        "of the driving profile."
                     ),
                     metadata=vehicle_capacity.metadata,
                 ),
@@ -161,28 +162,25 @@ class ICE_diesel(ConversionTechnology):
             )
             return attr
 
-    # demandreductioncircularity: no max_load for ICE cars, only the BEV follows
-    # the charging profile
-
-    # def _set_max_load(self) -> Attribute:
-    # """
-    # Sets the maximum load of ICE diesel.
-
-    # """
-    # passenger_transport_db = PassengerMileageDemand(
-    #     settings=self.model.settings, source_path=self.source_path
-    # )
-    # return passenger_transport_db.get_max_load(element=self)
-
-    def _set_max_diffusion_rate(self) -> Attribute:
+    def _set_max_load(self) -> Attribute:
         """
-        Sets the maximum diffusion rate of ICE diesel.
+        Sets the maximum load of ICE diesel to the driving profile.
+
         """
-        if not self.settings.investment.use_diffusion_rates:
-            return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusion(
-            settings=self.settings, source_path=self.source_path
+        transport_demand = PassengerTransportDemand(
+            settings=self.model.settings, source_path=self.source_path
         )
-        return diffusion_rates.get_max_diffusion_rate(
-            self, proxy_technology="ICE_petrol"
-        )
+        return transport_demand.get_max_load(element=self)
+
+    # def _set_max_diffusion_rate(self) -> Attribute:
+    #     """
+    #     Sets the maximum diffusion rate of ICE diesel.
+    #     """
+    #     if not self.settings.investment.use_diffusion_rates:
+    #         return self.max_diffusion_rate
+    #     diffusion_rates = TechnologyDiffusion(
+    #         settings=self.settings, source_path=self.source_path
+    #     )
+    #     return diffusion_rates.get_max_diffusion_rate(
+    #         self, proxy_technology="ICE_petrol"
+    #     )

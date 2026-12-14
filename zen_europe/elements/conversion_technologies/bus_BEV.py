@@ -17,8 +17,8 @@ from zen_creator import (
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
-from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
-    PassengerMileageDemand,
+from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
+    PassengerTransportDemand,
 )
 from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
     PublicTransportVehicles,
@@ -50,10 +50,11 @@ class Bus_BEV(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carrier of bus_BEV to electricity.
+        Sets the input carrier of bus_BEV to bus_BEV_electricity, the
+        electricity that the bus_BEV_charger charges into the bus batteries.
         """
         return Attribute(
-            name="input_carrier", default_value=["electricity"], element=self
+            name="input_carrier", default_value=["bus_BEV_electricity"], element=self
         )
 
     def _set_output_carrier(self) -> Attribute:
@@ -87,7 +88,11 @@ class Bus_BEV(ConversionTechnology):
                     EFFICIENCY_IMPROVEMENTS,
                     default_value=scale_conversion_factor(
                         attr.default_value,
-                        {"electricity": TRANSPORT_EFFICIENCY_FACTORS[self.name]},
+                        {
+                            "bus_BEV_electricity": TRANSPORT_EFFICIENCY_FACTORS[
+                                self.name
+                            ]
+                        },
                     ),
                 )
             )
@@ -101,7 +106,7 @@ class Bus_BEV(ConversionTechnology):
         vehicle_capacity = ExistingVehicleCapacity(
             settings=self.model.settings, source_path=self.source_path
         )
-        return vehicle_capacity.get_capex_specific_conversion_bus(element=self)
+        return vehicle_capacity.get_capex_specific_conversion_public(element=self)
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
@@ -119,7 +124,17 @@ class Bus_BEV(ConversionTechnology):
         vehicle_capacity = ExistingVehicleCapacity(
             settings=self.model.settings, source_path=self.source_path
         )
-        return vehicle_capacity.get_opex_specific_fixed_bus(element=self)
+        return vehicle_capacity.get_opex_specific_fixed_public(element=self)
+
+    def _set_max_load(self) -> Attribute:
+        """
+        Sets the maximum load of bus_BEV to the bus profile.
+
+        """
+        transport_demand = PassengerTransportDemand(
+            settings=self.model.settings, source_path=self.source_path
+        )
+        return transport_demand.get_max_load(element=self)
 
     def _set_capacity_existing(self) -> Attribute:
         """
@@ -145,21 +160,10 @@ class Bus_BEV(ConversionTechnology):
                     "The existing capacity of bus_BEV is calculated from the "
                     "new bus registrations of the UNECE dataset, the average "
                     "mileage of one bus (bus passenger-km of the Statistical "
-                    "Pocketbook divided by the bus fleet) and the peak-to-average "
-                    "ratio of the charging profile."
+                    "Pocketbook divided by the bus fleet). The capacity is the "
+                    "output at the peak of the bus profile."
                 ),
                 metadata=vehicle_capacity.metadata,
             ),
             unit="megapkm/h",
         )
-
-    def _set_max_load(self) -> Attribute:
-        """
-        Sets the maximum load of bus_BEV to the charging profile of the cars
-        (bus BEV profile = car profile scaled to the bus passenger-km).
-
-        """
-        passenger_transport_db = PassengerMileageDemand(
-            settings=self.model.settings, source_path=self.source_path
-        )
-        return passenger_transport_db.get_max_load(element=self)

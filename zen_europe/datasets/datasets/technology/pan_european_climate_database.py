@@ -19,7 +19,7 @@ from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData, SourceInformation
 
 from zen_europe.utils.constants import Constants
-from zen_europe.utils.utils import ISO2_TO_NODE
+from zen_europe.utils.utils import ISO2_TO_NODE, utc_to_model_hours
 
 
 class PanEuropeanClimateDatabase(Dataset[dict[str, pd.DataFrame]]):
@@ -195,11 +195,16 @@ class PanEuropeanClimateDatabase(Dataset[dict[str, pd.DataFrame]]):
         return Path(self.source_path) / "03-technology" / "climate_data"
 
     def _set_data(self) -> dict[str, pd.DataFrame]:
+        """The series of each technology; the hourly capacity factors, which PECD
+        gives in UTC, in model hours (CET). The hydropower series are weekly."""
         year = self.settings.time.time_series_year
-        return {
-            technology: self._get_technology_data(technology, request, year)
-            for technology, request in self.TECHNOLOGY_REQUESTS.items()
-        }
+        data = {}
+        for technology, request in self.TECHNOLOGY_REQUESTS.items():
+            series = self._get_technology_data(technology, request, year)
+            if "capacity_factor" in str(request["variable"]):
+                series = utc_to_model_hours(series)
+            data[technology] = series
+        return data
 
     def _get_technology_data(
         self, technology: str, request: dict[str, str | None], year: int

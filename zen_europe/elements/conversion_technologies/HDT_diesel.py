@@ -5,9 +5,6 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
-from zen_europe.datasets.dataset_collections.technology_diffusion import (
-    TechnologyDiffusion,
-)
 from zen_europe.datasets.dataset_collections.truck_mileage_demand import (
     TruckMileageDemand,
 )
@@ -156,15 +153,15 @@ class HDT_diesel(ConversionTechnology):
 
         return truck_transport_db.get_max_load(element=self)
 
-    def _set_max_diffusion_rate(self) -> Attribute:
-        """
-        Sets the maximum diffusion rate of HDT diesel.
-        """
-        if not self.settings.investment.use_diffusion_rates:
-            return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusion(
-            settings=self.settings, source_path=self.source_path
-        )
-        return diffusion_rates.get_max_diffusion_rate(
-            self, proxy_technology="ICE_petrol"
-        )
+    # def _set_max_diffusion_rate(self) -> Attribute:
+    #     """
+    #     Sets the maximum diffusion rate of HDT diesel.
+    #     """
+    #     if not self.settings.investment.use_diffusion_rates:
+    #         return self.max_diffusion_rate
+    #     diffusion_rates = TechnologyDiffusion(
+    #         settings=self.settings, source_path=self.source_path
+    #     )
+    #     return diffusion_rates.get_max_diffusion_rate(
+    #         self, proxy_technology="ICE_petrol"
+    #     )

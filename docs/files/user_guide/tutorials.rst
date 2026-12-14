@@ -342,7 +342,13 @@ The demand reduction and circularity scenarios each have a flag of the same
 name that adds them: ``compact_cities``, ``industrial_circular_push``,
 ``efficiency_improvements`` and ``consumer_demand_reduction`` are on by default,
 ``crisis`` is off. The factors of the scenarios are listed in
-``zen_europe/utils/circularity_demand_reduction_scenarios.py``.
+``zen_europe/utils/circularity_demand_reduction_scenarios.py``. In passenger
+transport, ``compact_cities`` lowers urban transport (walking and cycling) and
+``consumer_demand_reduction`` lowers all modes; on top, both shift
+passenger-km from the cars to trains and trams/metros. The shift ramps up to
+2030, the year of the modal shift milestones of the EU Sustainable and Smart
+Mobility Strategy, and stays constant after it (see
+``zen_europe/datasets/dataset_collections/passenger_transport_demand.py``).
 
 ``run_default_scenario`` does not add any scenario, but it decides whether
 the default values of the dataset are evaluated by ZEN-garden. 

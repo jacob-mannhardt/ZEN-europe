@@ -8,6 +8,8 @@ import pandas as pd
 # read for the cached value in sources.md
 from zen_creator import Attribute, Technology, instance_cache  # noqa: F401
 
+from zen_europe.utils.constants import Constants
+
 MIN_CAPACITY_ADDITION = 1e-5
 # ISO 3166-1 alpha-2 codes that differ from the NUTS0 codes of the model nodes
 ISO2_TO_NODE = {"GR": "EL", "GB": "UK"}
@@ -73,6 +75,22 @@ def convert_country_names(series: pd.Series) -> pd.Series:
         lambda el: country_names[el] if el in country_names.keys() else None
     )
     return series_new
+
+
+def utc_to_model_hours(df: pd.DataFrame) -> pd.DataFrame:
+    """Shift an hourly series of one year from UTC to the model hours (CET).
+
+    Model hour h is UTC hour h - 1. The first model hour, which falls into the
+    previous year in UTC, takes the last hour of the year.
+
+    Args:
+        df: The hourly series of one year in UTC, one row per hour.
+
+    Returns:
+        pd.DataFrame: The series in model hours, with the same index.
+    """
+    shifted = np.roll(df.to_numpy(), Constants.MODEL_HOURS_AFTER_UTC, axis=0)
+    return pd.DataFrame(shifted, index=df.index, columns=df.columns)
 
 
 def convert_ISO3_to_ISO2(series: pd.Series):
