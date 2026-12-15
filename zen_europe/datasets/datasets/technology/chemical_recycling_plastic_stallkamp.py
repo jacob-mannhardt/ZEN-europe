@@ -58,6 +58,10 @@ class ChemicalRecyclingPlasticStallkamp(Dataset[pd.Series]):
 
     # -------- methods ------------------------
 
+    def get_plastic_waste_per_olefin(self) -> float:
+        """Get the plastic waste input per t of olefin output, in t/t."""
+        return float(self.data["plastic_waste"])
+
     def get_conversion_factor(self, element: ConversionTechnology) -> Attribute:
         """Get the conversion factor: plastic waste and electricity per t olefin."""
         attr = element.conversion_factor
@@ -65,7 +69,7 @@ class ChemicalRecyclingPlasticStallkamp(Dataset[pd.Series]):
             default_value=[
                 {
                     "plastic_waste": {
-                        "default_value": float(self.data["plastic_waste"]),
+                        "default_value": self.get_plastic_waste_per_olefin(),
                         "unit": "tproduct/tproduct",
                     }
                 },

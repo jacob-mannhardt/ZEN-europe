@@ -73,6 +73,10 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.Series]):
             metadata=self.metadata,
         )
 
+    def get_plastic_waste_per_plastic(self) -> float:
+        """Get the plastic waste input per t of plastic output, in t/t."""
+        return float(self.data["plastic_waste"])
+
     def get_conversion_factor(self, element: ConversionTechnology) -> Attribute:
         """Get the conversion factor: plastic waste and electricity per t plastic."""
         attr = element.conversion_factor
@@ -80,7 +84,7 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.Series]):
             default_value=[
                 {
                     "plastic_waste": {
-                        "default_value": float(self.data["plastic_waste"]),
+                        "default_value": self.get_plastic_waste_per_plastic(),
                         "unit": "tproduct/tproduct",
                     }
                 },

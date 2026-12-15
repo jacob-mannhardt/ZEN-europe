@@ -56,6 +56,9 @@ class Constants:
     MT_PER_GT: float = 1e3
     """Megatonnes per gigatonne."""
 
+    T_PER_MT: float = 1e6
+    """Tonnes per megatonne."""
+
     KT_PER_GT: float = 1e6
     """Kilotonnes (= Gg) per gigatonne."""
 

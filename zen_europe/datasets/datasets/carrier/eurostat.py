@@ -191,6 +191,17 @@ _CONSTRUCTION_MINERAL_WASTE_FILTER = {
 }
 _EU27 = "EU27_2020"
 
+# env_wastrt: plastic wastes (waste category W074) recycled (recovery other than
+# energy recovery, excluding backfilling) in a country, of domestic and imported
+# waste, pre- and post-consumer
+_WASTE_TREATMENT_DATASET = "env_wastrt"
+_PLASTIC_WASTE_RECYCLING_FILTER = {
+    "unit": "T",
+    "hazard": "HAZ_NHAZ",
+    "waste": "W074",
+    "wst_oper": "RCV_R",
+}
+
 _SHIPPING_FUEL_SIEC = {"O4680": "Fuel oil", "O4671XR5220B": "Gas diesel oil"}
 _SHIPPING_FUEL_NRG_BAL = {
     "INTMARB": "International Maritime Bunkers",
@@ -217,8 +228,8 @@ _URBANIZATION_DEGREE = {
 
 class Eurostat(Dataset[pd.DataFrame]):
     """Dataset class for Eurostat data: energy balances (nrg_bal_c, nrg_d_hhq),
-    population by degree of urbanization (ilc_lvho01) and waste generation
-    (env_wasgen).
+    population by degree of urbanization (ilc_lvho01), waste generation
+    (env_wasgen) and waste treatment (env_wastrt).
 
     This class implements the specific behavior for the Eurostat dataset.
     """
@@ -492,6 +503,12 @@ class Eurostat(Dataset[pd.DataFrame]):
         return self._query_construction_mineral_waste()
 
     @instance_cache
+    def get_plastic_waste_recycling(self) -> pd.DataFrame:
+        """Plastic waste recycled per country (rows) and reported year (columns), in
+        t per year (env_wastrt, W074). Aggregates such as EU27_2020 are left out."""
+        return self._query_plastic_waste_recycling()
+
+    @instance_cache
     def get_coal_availability(self) -> pd.DataFrame:
         """Coal availability per node."""
         return self._query_coal_availability()
@@ -681,6 +698,29 @@ class Eurostat(Dataset[pd.DataFrame]):
         waste = data[years].iloc[0].dropna()
         waste.index = waste.index.astype(int)
         return waste.rename("construction_mineral_waste").rename_axis("year")
+
+    def _query_plastic_waste_recycling(self) -> pd.DataFrame:
+        """Query the plastic waste recycled in every country Eurostat reports."""
+        dataset = _WASTE_TREATMENT_DATASET
+        countries = [
+            geo
+            for geo in self._get_par_values(dataset, "geo")
+            if not geo.startswith("EU")
+        ]
+        filter_pars = dict(
+            _PLASTIC_WASTE_RECYCLING_FILTER, start_period=_EUROSTAT_START_YEAR
+        )
+        data = cast(
+            pd.DataFrame,
+            self._cached_query(
+                self._query_cache_key(dataset, filter_pars),
+                lambda: self._query_in_parallel(filter_pars, countries, dataset),
+            ),
+        )
+        years = [column for column in data.columns if str(column).isdigit()]
+        recycled = data.set_index("geo\\TIME_PERIOD")[years].astype(float)
+        recycled.columns = recycled.columns.astype(int)
+        return recycled.rename_axis(index="node", columns="year")
 
     def _query_coal_availability(self) -> pd.DataFrame:
         """Calculate coal availability, scaled from imports and production

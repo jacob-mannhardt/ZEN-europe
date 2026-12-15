@@ -14,6 +14,12 @@ from zen_creator import (
     SourceInformation,
 )
 
+from zen_europe.datasets.dataset_collections.existing_capacity_plastic_recycling import (  # noqa: E501
+    ExistingCapacityPlasticRecycling,
+)
+from zen_europe.datasets.dataset_collections.technology_cost_database import (
+    TechnologyCostDatabase,
+)
 from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
     PlasticWastePlasticsEurope,
 )
@@ -33,7 +39,11 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class ChemicalRecyclingPlastic(ConversionTechnology):
-    """Chemical recycling (pyrolysis) of plastic waste back into olefins."""
+    """Chemical recycling (pyrolysis) of plastic waste back into olefins.
+
+    The maximum diffusion rate keeps the ZEN-creator default (no limit), also with
+    use_diffusion_rates.
+    """
 
     name: str = "chemical_recycling_plastic"
 
@@ -75,17 +85,22 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
 
     def _set_lifetime(self) -> Attribute:
         """
-        Sets the lifetime of chemical recycling.
+        Sets the lifetime of chemical recycling, with pyrolysis as a proxy.
 
         """
-        attr = self.lifetime
-        attr.set_data(
-            default_value=35,
-            source=AssumptionInformation(
-                description=("Lifetime of 35 years, assumption "),
-            ),
-        )
-        return attr
+        tech_db = TechnologyCostDatabase(self.settings, self.source_path)
+        return tech_db.get_lifetime(self, proxy_element_name="pyrolysis")
+
+    def _set_construction_time(self) -> Attribute:
+        """
+        Sets the construction time of chemical recycling, with pyrolysis as a
+        proxy.
+
+        """
+        if not self.settings.investment.use_construction_times:
+            return self.construction_time
+        tech_db = TechnologyCostDatabase(self.settings, self.source_path)
+        return tech_db.get_construction_time(self, proxy_element_name="pyrolysis")
 
     def _set_conversion_factor(self) -> Attribute:
         """
@@ -117,6 +132,22 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
 
         """
         return self._costs().get_opex_specific_variable(self)
+
+    def _set_capacity_existing(self) -> Attribute:
+        """
+        Sets the existing capacity of chemical recycling.
+
+        """
+        if not self.settings.investment.use_existing_capacities:
+            return self.capacity_existing.set_data(
+                default_value=0,
+                source=AssumptionInformation(
+                    description="We do not consider existing capacities."
+                ),
+            )
+        return ExistingCapacityPlasticRecycling(
+            self.settings, self.source_path
+        ).get_capacity_existing_chemical(self)
 
     # demand_share_* and input_share_* are defined in the ZEN-creator branch
     # circularity_demand_reduction (tech_share_limits plugin)

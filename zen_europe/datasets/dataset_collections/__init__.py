@@ -3,6 +3,7 @@ from .clinker_data import ClinkerData
 from .concrete_waste_generation import ConcreteWasteGeneration
 from .edges import Edges
 from .existing_capacity_photovoltaics import ExistingCapacityPhotovoltaics
+from .existing_capacity_plastic_recycling import ExistingCapacityPlasticRecycling
 from .existing_capacity_pyrolysis import ExistingCapacityPyrolysis
 from .food_production_data import FoodProductionData
 from .glass_production_data import GlassProductionData
@@ -32,6 +33,7 @@ __all__ = [
     "PaperProductionData",
     "FoodProductionData",
     "ExistingCapacityPhotovoltaics",
+    "ExistingCapacityPlasticRecycling",
     "ExistingCapacityPyrolysis",
     "SteelProcessEmissions",
 ]
