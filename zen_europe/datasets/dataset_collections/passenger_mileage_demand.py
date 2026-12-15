@@ -27,7 +27,6 @@ from zen_europe.datasets.datasets.carrier.standard_load_profiles import (
 from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
     CarOccupancyKBA,  # demandreductioncircularity
 )
-from zen_europe.utils.constants import Constants
 
 
 class PassengerMileageDemand(DatasetCollection):
@@ -83,16 +82,6 @@ class PassengerMileageDemand(DatasetCollection):
         # shift by timezone
         slp = slp_dataset.shift_by_timezone(slp)
         return slp
-
-    def _get_peak_demand_share(self, element: Carrier) -> pd.Series:
-        """
-        Get the peak demand share for the specified element.
-
-        """
-        slp = self._get_hourly_demand(element=element)
-        total_demand = self._get_total_demand(element=element)
-        peak_demand_share = (slp / (total_demand / Constants.HOURS_PER_YEAR)).max()
-        return peak_demand_share
 
     def get_max_load(self, element: ConversionTechnology) -> Attribute:
         """

@@ -93,6 +93,23 @@ def utc_to_model_hours(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(shifted, index=df.index, columns=df.columns)
 
 
+def peak_to_average(profile: pd.DataFrame) -> pd.Series:
+    """The ratio of the peak to the average of an hourly profile, per node.
+
+    A technology that follows the profile (its max_load) needs this ratio times
+    its average output as capacity.
+
+    Args:
+        profile: The hourly profile or demand, one column per node.
+
+    Returns:
+        pd.Series: The peak-to-average ratio per node.
+    """
+    ratio = profile.max() / profile.mean()
+    ratio.index.name = "node"
+    return ratio
+
+
 def convert_ISO3_to_ISO2(series: pd.Series):
     """this method converts a series of ISO3 country codes into ISO2 country codes."""
     iso3_to_iso2 = {

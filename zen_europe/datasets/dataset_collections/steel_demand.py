@@ -273,7 +273,8 @@ class SteelDemand(DatasetCollection):
                 instead of the share with today's scrap handling.
 
         Returns:
-            pd.Series: The maximum share, indexed by node and year.
+            pd.Series: The maximum share, indexed by node; it applies to all
+                years.
         """
         share_max = self._get_node_secondary_steel_share_max(element, high_recycling)
         share_max.name = "demand_share_max"

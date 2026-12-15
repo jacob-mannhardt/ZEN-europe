@@ -55,39 +55,12 @@ class OlefinDemand(DatasetCollection):
             "plastic_use_growth_oecd": (PlasticUseGrowthOECD(self.source_path)),
         }
 
-    def get_olefin_demand(self, element: Carrier) -> Attribute:
-        """
-        Get the demand for olefin.
-
-        The idea is to use the naphtha demand from Eurostat as a proxy for olefin
-        demand,
-        since naphtha is a key feedstock for olefin production.
-        The function retrieves the naphtha demand data
-         and processes it to obtain the olefin demand.
-        """
-        # demandreductioncircularity: calculation moved to _calculate_olefin_demand
-        d = self._calculate_olefin_demand(element)
-
-        source = SourceInformation(
-            description=(
-                "Olefin demand derived from naphtha demand from Eurostat, "
-                "with conversion factors from the Aidres dataset."
-                "The naphtha demand is used as a proxy for olefin demand, "
-                "since naphtha is a key feedstock for olefin production."
-            ),
-            metadata=self.metadata,
-        )
-        return element.demand.set_data(
-            source=source,
-            df=d,
-            unit="tproduct/h",
-        )
-
-        # demandreductioncircularity: calculation of get_olefin_demand, unchanged
-
     def _calculate_olefin_demand(self, element: Carrier) -> pd.Series:
         """
         Calculate the olefin demand in t/h from the Eurostat naphtha demand.
+
+        The naphtha demand is used as a proxy for olefin demand, since naphtha is a
+        key feedstock for olefin production.
         """
         aidres_dataset = cast(Aidres, self.data["aidres"])
         eurostat_dataset = cast(Eurostat, self.data["eurostat"])

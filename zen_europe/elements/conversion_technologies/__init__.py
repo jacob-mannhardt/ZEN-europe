@@ -66,7 +66,6 @@ from .heat_pump_industry_150_200_water import HeatPumpIndustry150200Water
 from .hydrogen_FC_ship import HydrogenFCShip
 from .ICE_diesel import ICE_diesel
 from .ICE_petrol import ICE_petrol
-from .incineration_plastic import IncinerationPlastic  # demandreductioncircularity
 from .lignite_CHP import LigniteCHP
 from .lignite_coal_plant import LigniteCoalPlant
 from .lng_terminal import LNGTerminal
@@ -105,6 +104,7 @@ from .overproduction_use_plastic import (
 from .paper_production import PaperProduction
 from .photovoltaics_rooftop import PhotovoltaicsRooftop
 from .photovoltaics_utility import PhotovoltaicsUtility
+from .plastic_waste_to_waste import PlasticWasteToWaste  # demandreductioncircularity
 from .polymerisation import Polymerisation  # demandreductioncircularity
 from .primary_steel_to_steel import PrimarySteelToSteel  # demandreductioncircularity
 from .pyrolysis import Pyrolysis
@@ -180,7 +180,7 @@ __all__ = [
     "OverproductionUsePlastic",  # demandreductioncircularity
     "MechanicalRecyclingPlastic",  # demandreductioncircularity
     "ChemicalRecyclingPlastic",  # demandreductioncircularity
-    "IncinerationPlastic",  # demandreductioncircularity
+    "PlasticWasteToWaste",  # demandreductioncircularity
     "OlefinsToNonplastics",  # demandreductioncircularity
     "HaberBosch",
     "CementProduction",

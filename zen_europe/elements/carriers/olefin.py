@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-# from zen_europe.datasets.dataset_collections.olefin_demand import OlefinDemand
-# from zen_europe.utils.demand_sensitivity import demand_sensitivity_scenarios
 from zen_creator import AssumptionInformation  # demandreductioncircularity
 
 if TYPE_CHECKING:

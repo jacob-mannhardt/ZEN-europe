@@ -15,9 +15,6 @@ from zen_europe.elements.carriers.plastic_waste import (
 from zen_europe.elements.conversion_technologies.chemical_recycling_plastic import (
     ChemicalRecyclingPlastic,  # demandreductioncircularity
 )
-from zen_europe.elements.conversion_technologies.incineration_plastic import (
-    IncinerationPlastic,  # demandreductioncircularity
-)
 from zen_europe.elements.conversion_technologies.mechanical_recycling_plastic import (
     MechanicalRecyclingPlastic,  # demandreductioncircularity
 )
@@ -44,6 +41,9 @@ from zen_europe.elements.conversion_technologies.olefins_to_nonplastics import (
 )
 from zen_europe.elements.conversion_technologies.overproduction_use_plastic import (
     OverproductionUsePlastic,  # demandreductioncircularity
+)
+from zen_europe.elements.conversion_technologies.plastic_waste_to_waste import (
+    PlasticWasteToWaste,  # demandreductioncircularity
 )
 from zen_europe.elements.conversion_technologies.polymerisation import (
     Polymerisation,  # demandreductioncircularity
@@ -90,6 +90,6 @@ class MethanolSector(Sector):
             OverproductionUsePlastic,
             MechanicalRecyclingPlastic,
             ChemicalRecyclingPlastic,
-            IncinerationPlastic,
+            PlasticWasteToWaste,
             OlefinsToNonplastics,
         ]

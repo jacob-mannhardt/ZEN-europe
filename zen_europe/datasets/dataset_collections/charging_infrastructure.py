@@ -45,7 +45,7 @@ from zen_europe.datasets.datasets.technology.charging_infrastructure_lanz import
     ChargingInfrastructureLanz,
 )
 from zen_europe.utils.constants import Constants
-from zen_europe.utils.utils import format_capacity_existing
+from zen_europe.utils.utils import format_capacity_existing, peak_to_average
 
 # the vehicle that each charger charges
 _CHARGED_VEHICLE = {"BEV_charger": "BEV", "bus_BEV_charger": "bus_BEV"}
@@ -170,13 +170,12 @@ class ChargingInfrastructure(DatasetCollection):
         return attr
 
     def _get_peak_to_average(self, element: ConversionTechnology) -> pd.Series:
-        """The peak-to-average ratio of the charging profile per node."""
+        """The peak-to-average ratio of the charging profile (the hourly
+        passenger car mileage) per node."""
         pass_demand = cast(PassengerMileageDemand, self.data["pass_demand"])
-        ratio = pass_demand._get_peak_demand_share(
-            element=element.model.carriers["passenger_mileage"]
+        return peak_to_average(
+            pass_demand._get_hourly_demand(element.model.carriers["passenger_mileage"])
         )
-        ratio.index.name = "node"
-        return ratio
 
     @staticmethod
     def _get_vehicle(element: ConversionTechnology) -> ConversionTechnology:

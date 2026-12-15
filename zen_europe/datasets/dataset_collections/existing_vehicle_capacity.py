@@ -6,7 +6,6 @@ from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
 )
 from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
-    PASSENGER_MODES,
     PassengerTransportDemand,
 )
 from zen_europe.datasets.dataset_collections.public_transport_vehicles import (
@@ -48,6 +47,7 @@ from zen_europe.utils.constants import Constants
 from zen_europe.utils.utils import (
     calculate_capacity_addition_from_cumulative,
     format_capacity_existing,
+    peak_to_average,
 )
 
 # The capacity of a passenger car is the mileage it delivers per hour.
@@ -128,35 +128,28 @@ class ExistingVehicleCapacity(DatasetCollection):
             ),
         }
 
-    def _follows_driving_profile(self, element: ConversionTechnology) -> bool:
-        """Whether a vehicle is a passenger vehicle that drives along the profile
-        of its mode."""
-        reference_carrier = cast(list[str], element.reference_carrier.default_value)
-        return reference_carrier[0] in PASSENGER_MODES
-
     def _get_capacity_scaling(self, element: ConversionTechnology) -> pd.Series:
         """Get the ratio of the capacity of a vehicle to its average output per
-        node: the peak-to-average ratio of the profile of its mode for the
-        passenger vehicles, 1 for the other vehicles."""
+        node: the peak-to-average ratio of the profile it drives along (its
+        max_load), the hourly truck mileage for the trucks and the profile of
+        their mode for the passenger vehicles."""
+        reference_carrier = cast(list[str], element.reference_carrier.default_value)[0]
+        if reference_carrier == _TRUCK_MILEAGE:
+            trucks = cast(TruckMileageDemand, self.data["truck_mileage"])
+            carrier = element.model.carriers[_TRUCK_MILEAGE]
+            return peak_to_average(trucks._get_hourly_demand(carrier))
         demand = cast(PassengerTransportDemand, self.data["passenger_transport_demand"])
-        if not self._follows_driving_profile(element):
-            nodes = pd.Index(element.model.config.system.set_nodes, name="node")
-            return pd.Series(1.0, index=nodes)
-        scaling = demand.get_peak_to_average(element)
-        scaling.index.name = "node"
-        return scaling
+        mode = demand.get_vehicle_mode(element)
+        return peak_to_average(demand._get_profile(mode, element))
 
-    def _describe_capacity_scaling(self, element: ConversionTechnology) -> str:
-        """Describe how the capacity of a vehicle relates to its average output."""
-        if self._follows_driving_profile(element):
-            return (
-                f" The capacity of {element.name} is its output at the peak of the "
-                "hourly profile of its passenger transport mode, i.e. the average "
-                "output times the peak-to-average ratio of the profile."
-            )
+    @staticmethod
+    def _describe_capacity_scaling(element: ConversionTechnology) -> str:
+        """Describe how the capacity of a passenger vehicle relates to its
+        average output."""
         return (
-            f" {element.name} has no driving profile, so its capacity is its "
-            "average output."
+            f" The capacity of {element.name} is its output at the peak of the "
+            "hourly profile of its passenger transport mode, i.e. the average "
+            "output times the peak-to-average ratio of the profile."
         )
 
     def get_existing_capacity_passenger(
@@ -304,11 +297,11 @@ class ExistingVehicleCapacity(DatasetCollection):
             total_demand / modelled_fleet.reindex(total_demand.index)
         ) / Constants.HOURS_PER_YEAR
         capacity_existing = trucks.mul(mtkm_per_h, axis=0).dropna(how="all")
-        peak_demand_share = truck_transport_db._get_peak_demand_share(
-            element=truck_mileage
+        # the trucks drive along the profile, so their capacity is the output at
+        # its peak
+        capacity_existing = capacity_existing.mul(
+            self._get_capacity_scaling(element), axis=0
         )
-        # adjust the existing capacity to account for the peak demand share
-        capacity_existing = capacity_existing.mul(peak_demand_share, axis=0)
         return format_capacity_existing(capacity_existing.stack())
 
         # demandreductioncircularity: existing buses
@@ -421,8 +414,6 @@ class ExistingVehicleCapacity(DatasetCollection):
     ) -> Attribute:
         """Convert a cost per average output of a vehicle to a cost per unit of
         its capacity, per node."""
-        if not self._follows_driving_profile(element):
-            return attr
         scaling = self._get_capacity_scaling(element).dropna()
         value = float(cast(float, attr.default_value))
         df = value / scaling
@@ -519,9 +510,9 @@ class ExistingVehicleCapacity(DatasetCollection):
         """Average demand of an input carrier in GW of the existing fleet of one
         vehicle technology, per node and year of construction.
 
-        demandreductioncircularity: the capacity of the passenger vehicles is
-        their output at the peak of the profile of their mode, so it is divided
-        by the peak-to-average ratio to get the average output.
+        The capacity of a vehicle is its output at the peak of the profile it
+        drives along, so it is divided by the peak-to-average ratio of the
+        profile to get the average output.
         """
         reference_carrier = cast(list[str], element.reference_carrier.default_value)[0]
         if reference_carrier == _TRUCK_MILEAGE:
@@ -673,13 +664,8 @@ class ExistingVehicleCapacity(DatasetCollection):
 
         """
         hdt_dataset = cast(TruckTechnologiesICCT, self.data["truck_technologies"])
-        truck_transport_db = cast(TruckMileageDemand, self.data["truck_mileage"])
         capex, source = hdt_dataset.get_capex_specific_conversion(element=element)
-        truck_mileage = element.model.carriers["truck_mileage"]
-        peak_demand_share = truck_transport_db._get_peak_demand_share(
-            element=truck_mileage
-        )
-        capex = capex / peak_demand_share.mean()
+        capex = capex / self._get_capacity_scaling(element).mean()
         capex_df: pd.Series | None = capex
         default_value = None
         if not element.settings.cost.use_learning_curves:

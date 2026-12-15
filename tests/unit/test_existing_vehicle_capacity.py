@@ -1,5 +1,6 @@
 """Tests for the existing vehicle capacity: matching the passenger car
-registrations to the fleet and the fleets of trams/metros and trains."""
+registrations to the fleet, the fleets of trams/metros and trains and the
+average output of the trucks."""
 
 from __future__ import annotations
 
@@ -17,8 +18,16 @@ from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
 from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
     PassengerTransportDemand,
 )
-from zen_europe.elements.carriers import TrainMileage, TramMetroMileage
-from zen_europe.elements.conversion_technologies import Train, TramMetro
+from zen_europe.datasets.dataset_collections.truck_mileage_demand import (
+    TruckMileageDemand,
+)
+from zen_europe.elements.carriers import TrainMileage, TramMetroMileage, TruckMileage
+from zen_europe.elements.conversion_technologies import (
+    HDT_BET,
+    HDT_diesel,
+    Train,
+    TramMetro,
+)
 from zen_europe.utils.constants import Constants
 
 
@@ -80,10 +89,35 @@ def test_rail_fleet_delivers_today_s_demand_at_the_peak(
     peak = (
         demand.get_annual_demand(mode, element)
         / Constants.HOURS_PER_YEAR
-        * demand.get_peak_to_average(element)
+        * vehicles._get_capacity_scaling(element)
     )
     total = capacity.groupby(level="node").sum()
     assert total.to_dict() == pytest.approx(peak.loc[total.index].to_dict())
     vintages = cast(pd.Series, capacity.xs("DE", level="node"))
     assert vintages.max() == pytest.approx(vintages.min())
     assert vintages.index.max() < model.settings.time.reference_year
+
+
+def test_existing_trucks_deliver_today_s_mileage_on_average(model: Model) -> None:
+    """The existing trucks are sized at the peak of the truck profile, but their
+    fuel demand follows their average output: over all drivetrains, the truck
+    mileage of the time series year."""
+    model.settings = Settings()
+    nodes = ["DE", "FR", "PL"]
+    model.config.system.set_nodes = nodes
+    for element_cls in (TruckMileage, HDT_diesel, HDT_BET):
+        model.add_element(element_cls)
+    vehicles = ExistingVehicleCapacity(
+        settings=model.settings, source_path=model.source_path
+    )
+    average_output = []
+    for truck, fuel in (("HDT_diesel", "diesel"), ("HDT_BET", "electricity")):
+        element = cast(ConversionTechnology, model.elements[truck])
+        element._build_attribute("lifetime")
+        energy = vehicles.get_fleet_energy_demand(element, fuel)
+        average_output.append(energy / vehicles._get_fuel_per_kilometre(element, fuel))
+    total = pd.concat(average_output).groupby(level="node").sum()
+    demand = TruckMileageDemand(settings=model.settings, source_path=model.source_path)
+    mileage = demand._get_total_demand(model.carriers["truck_mileage"])
+    expected = mileage / Constants.HOURS_PER_YEAR
+    assert total.to_dict() == pytest.approx(expected.loc[nodes].to_dict())

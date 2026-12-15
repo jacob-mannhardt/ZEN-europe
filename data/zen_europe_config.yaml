@@ -32,7 +32,6 @@ energy_system:
       - megatons
       - megaEuro
       - kilotCO2
-      - megavkm
       # demandreductioncircularity: passenger transport in passenger-km
       - megapkm
       - megatkm
@@ -48,11 +47,6 @@ energy_system:
         aliases:
           - tonCO2
           - tonne_carbon
-      vkm:
-        dimension: mileage
-        aliases:
-          - vehicle_km
-          - vehicle_kilometer
       # demandreductioncircularity: passenger-km (urban and regional passenger
       # transport, cars, buses, trams/metros and trains)
       pkm:

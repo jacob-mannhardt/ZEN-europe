@@ -130,8 +130,8 @@ class PassengerTransportDemand(DatasetCollection):
         """
         Annual passenger-km of a mode in the time series year.
 
-        Public transport modes without a value in the pocketbook (trams in LT and
-        SI, trains in CY and MT) have none and count as 0.
+        Public transport modes without a value in the pocketbook (trams in LT and SI)
+        have none and count as 0.
 
         Args:
             mode: The carrier of the mode, one of PASSENGER_MODES.
@@ -333,14 +333,6 @@ class PassengerTransportDemand(DatasetCollection):
     def get_vehicle_mode(self, element: ConversionTechnology) -> str:
         """The passenger transport mode a vehicle drives, its reference carrier."""
         return cast(list[str], element.reference_carrier.default_value)[0]
-
-    def get_peak_to_average(self, element: ConversionTechnology) -> pd.Series:
-        """The ratio of the peak to the average of the profile of a vehicle's
-        mode, per node."""
-        profile = self._get_profile(self.get_vehicle_mode(element), element)
-        ratio = profile.max() * len(profile)
-        ratio.index.name = "node"
-        return ratio
 
     def get_max_load(self, element: ConversionTechnology) -> Attribute:
         """

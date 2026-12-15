@@ -46,8 +46,7 @@ def test_weighted_mean_equals_material_economics(
     share_max = steel_demand.get_secondary_steel_share_max(element, high_recycling)
     production = steel_demand._get_production(element)
 
-    first_year = share_max.xs(element.settings.time.years[0], level="year")
-    mean = (first_year * production).sum() / production.sum()
+    mean = (share_max * production).sum() / production.sum()
 
     assert mean == pytest.approx(_eu_share(scrap_share))
 
@@ -61,13 +60,13 @@ def test_every_node_closes_the_same_fraction_of_its_gap(
     share_max = steel_demand.get_secondary_steel_share_max(element)
     share_today = steel_demand._get_secondary_steel_share(element)
 
-    by_node = share_max.unstack("year")
-    assert (by_node.nunique(axis=1) == 1).all()
-    gap_closed = (by_node.iloc[:, 0] - share_today) / (1 - share_today)
+    # one value per node, which applies to all years
+    assert share_max.index.names == ["node"]
+    gap_closed = (share_max - share_today) / (1 - share_today)
     gap_closed = gap_closed.drop("LU")
     assert gap_closed.to_numpy() == pytest.approx(gap_closed.iloc[0])
-    assert by_node.loc["LU"].eq(1.0).all()
-    assert (by_node.iloc[:, 0] >= share_today).all()
+    assert share_max.loc["LU"] == pytest.approx(1.0)
+    assert (share_max >= share_today).all()
 
 
 def test_industrial_circular_push_raises_the_maximum(
@@ -80,4 +79,4 @@ def test_industrial_circular_push_raises_the_maximum(
     reference = cast(pd.Series, attr.df)
     push = cast(pd.Series, scenario.df).reindex(reference.index)
     assert (push >= reference).all()
-    assert (push.drop("LU", level="node") > reference.drop("LU", level="node")).all()
+    assert (push.drop("LU") > reference.drop("LU")).all()
