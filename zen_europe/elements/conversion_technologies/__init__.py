@@ -104,6 +104,9 @@ from .overproduction_use_plastic import (
 from .paper_production import PaperProduction
 from .photovoltaics_rooftop import PhotovoltaicsRooftop
 from .photovoltaics_utility import PhotovoltaicsUtility
+from .plastic_waste_to_landfill import (  # demandreductioncircularity
+    PlasticWasteToLandfill,
+)
 from .plastic_waste_to_waste import PlasticWasteToWaste  # demandreductioncircularity
 from .polymerisation import Polymerisation  # demandreductioncircularity
 from .primary_steel_to_steel import PrimarySteelToSteel  # demandreductioncircularity
@@ -181,6 +184,7 @@ __all__ = [
     "MechanicalRecyclingPlastic",  # demandreductioncircularity
     "ChemicalRecyclingPlastic",  # demandreductioncircularity
     "PlasticWasteToWaste",  # demandreductioncircularity
+    "PlasticWasteToLandfill",  # demandreductioncircularity
     "OlefinsToNonplastics",  # demandreductioncircularity
     "HaberBosch",
     "CementProduction",

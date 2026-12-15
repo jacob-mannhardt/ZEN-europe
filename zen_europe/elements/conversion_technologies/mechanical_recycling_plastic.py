@@ -149,12 +149,12 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         Return the minimum share of the plastic waste used by mechanical
         recycling.
 
-        Reference: 26.8% (min = max, today's share kept constant). Industrial
-        circular push: at least 46%.
+        Reference: today's recycling share of each country (min = max, kept
+        constant). Industrial circular push: at least 46%.
         """
         today = PlasticWastePlasticsEurope(source_path=self.source_path)
         improved = PlasticWasteSaputraLase(source_path=self.source_path)
-        share = today.get_recycling_share(self.name)
+        share = today.get_treatment_share("recycling", self)
         share_s2 = improved.get_recycling_share(self.name)
         attr = self.input_share_min  # type: ignore[attr-defined]
         attr.set_data(
@@ -162,8 +162,10 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
             unit="1",
             source=SourceInformation(
                 description=(
-                    f"Reference: mechanical recycling treats exactly {share:.1%} of "
-                    "the plastic waste (EU27+3 in 2022), kept constant over time."
+                    "Reference: mechanical recycling treats exactly the share of "
+                    "the post-consumer plastic waste each country recycled in 2022 "
+                    f"({share.min():.0%} to {share.max():.0%}), kept constant over "
+                    "time."
                 ),
                 metadata=today.metadata,
             ),
@@ -193,19 +195,22 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         Return the maximum share of the plastic waste used by mechanical
         recycling.
 
-        Reference: 26.8% (min = max). Industrial circular push: no upper limit
-        (share 1), as in the model input of the thesis.
+        Reference: today's recycling share of each country (min = max).
+        Industrial circular push: no upper limit (share 1), as in the model input
+        of the thesis.
         """
         today = PlasticWastePlasticsEurope(source_path=self.source_path)
-        share = today.get_recycling_share(self.name)
+        share = today.get_treatment_share("recycling", self)
         attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(
             df=input_share_series(self, "plastic_waste", share, "input_share_max"),
             unit="1",
             source=SourceInformation(
                 description=(
-                    f"Reference: mechanical recycling treats at most {share:.1%} of "
-                    "the plastic waste (EU27+3 in 2022), kept constant over time."
+                    "Reference: mechanical recycling treats at most the share of "
+                    "the post-consumer plastic waste each country recycled in 2022 "
+                    f"({share.min():.0%} to {share.max():.0%}), kept constant over "
+                    "time."
                 ),
                 metadata=today.metadata,
             ),

@@ -229,7 +229,7 @@ def efficiency_scenario(
 
 
 # demandreductioncircularity: helper for the input share constraints
-def input_share_series(element, carrier: str, value: float, name: str):
+def input_share_series(element, carrier: str, value, name: str):
     """Return an input share as a Series over carrier, node and year.
 
     The tech_share_limits plugin reads input_share_min/max per input carrier,
@@ -238,7 +238,8 @@ def input_share_series(element, carrier: str, value: float, name: str):
     Args:
         element: The conversion technology.
         carrier: The input carrier the share applies to, e.g. 'plastic_waste'.
-        value: The share (0-1).
+        value: The share (0-1), the same at every node (float) or per node (a
+            Series indexed by node), constant over the years.
         name: The attribute name, used as the value column of the csv
             (e.g. 'input_share_min').
 
@@ -255,4 +256,6 @@ def input_share_series(element, carrier: str, value: float, name: str):
         ],
         names=["carrier", "node", "year"],
     )
+    if isinstance(value, pd.Series):
+        value = value.reindex(index.get_level_values("node")).to_numpy()
     return pd.Series(value, index=index, name=name)
