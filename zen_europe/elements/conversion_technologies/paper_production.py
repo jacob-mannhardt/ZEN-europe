@@ -74,15 +74,18 @@ class PaperProduction(ConversionTechnology):
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """No cost: the capacity follows the fixed demand."""
-        return self._industry.get_no_cost(self.capex_specific_conversion)
+        industry = IndustryProductionData(self.settings, self.source_path)
+        return industry.get_no_cost(self.capex_specific_conversion)
 
     def _set_opex_specific_fixed(self) -> Attribute:
         """No cost: the capacity follows the fixed demand."""
-        return self._industry.get_no_cost(self.opex_specific_fixed)
+        industry = IndustryProductionData(self.settings, self.source_path)
+        return industry.get_no_cost(self.opex_specific_fixed)
 
     def _set_opex_specific_variable(self) -> Attribute:
         """No cost: the production follows the fixed demand."""
-        return self._industry.get_no_cost(self.opex_specific_variable)
+        industry = IndustryProductionData(self.settings, self.source_path)
+        return industry.get_no_cost(self.opex_specific_variable)
 
     def _set_capacity_existing(self) -> Attribute:
         """Production capacity from JRC-IDEES and the JRC BAT document."""
@@ -97,7 +100,3 @@ class PaperProduction(ConversionTechnology):
         return PaperProductionData(
             self.settings, self.source_path
         ).get_capacity_existing(self)
-
-    @property
-    def _industry(self) -> IndustryProductionData:
-        return IndustryProductionData(self.settings, self.source_path)
