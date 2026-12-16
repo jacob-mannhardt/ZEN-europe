@@ -183,7 +183,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             source=SourceInformation(
                 description=(
                     f"Clinker to cement needs {clinker_ratio} t of clinker per t of "
-                    "CEM II cement, based on the work of Aidres et al. (2023). The "
+                    "CEM II cement, based on the work of Aidres report (2023). The "
                     "electricity use of the whole plant (0.29 GJ per t of cement) "
                     "is in the cement kiln, so it is not counted here again."
                 ),

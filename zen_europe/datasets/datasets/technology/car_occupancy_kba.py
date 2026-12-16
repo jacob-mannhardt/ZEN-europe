@@ -100,7 +100,7 @@ class CarOccupancyKBA(Dataset[pd.Series]):
             self.get_source_information(
                 f"Converted from per vehicle-km to per passenger-km with an "
                 f"average car occupancy of {occupancy:.3f} passengers (Germany, "
-                "KBA vehicle-km and Statistical Pocketbook passenger-km), as in "
+                "KBA vehicle-km and Statistical Pocketbook passenger-km)"
             )
         )
         return attr
