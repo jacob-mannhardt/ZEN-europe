@@ -24,9 +24,9 @@ from zen_europe.elements.conversion_technologies.mechanical_recycling_plastic im
 # PRE 2023: 13.2 Mt installed input capacity, of which 0.15 Mt chemical
 INSTALLED_CAPACITY_2023 = 13.2
 CHEMICAL_CAPACITY_2023 = 0.15
-# t of plastic waste per t of plastic (Larrain et al. 2021) and per t of olefin
-# (Stallkamp et al. 2024)
-WASTE_PER_OUTPUT = {"mechanical": 1.25, "chemical": 5.05}
+# t of plastic waste per t of plastic (Larrain et al. 2021) and per MWh of
+# pyrolysis oil, 49% yield at 38.4 MJ/kg (Stallkamp et al. 2024)
+WASTE_PER_OUTPUT = {"mechanical": 1.25, "chemical": 3.6 / (0.49 * 38.4)}
 NODES = ["DE", "PL"]
 
 

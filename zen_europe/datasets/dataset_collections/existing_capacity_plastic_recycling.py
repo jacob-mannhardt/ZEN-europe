@@ -82,15 +82,16 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
             element,
             share,
             larrain.get_plastic_waste_per_plastic(),
+            "tproduct/h",
             f"The installed capacity less the chemical recycling capacity ({share:.1%} "
             "of the installed capacity remain).",
-            "plastic (Larrain et al. 2021)",
+            "t of plastic (Larrain et al. 2021)",
         )
 
     def get_capacity_existing_chemical(
         self, element: ConversionTechnology
     ) -> Attribute:
-        """Get the existing chemical recycling capacity (t/h of olefin)."""
+        """Get the existing chemical recycling capacity (MW of naphtha)."""
         stallkamp = cast(
             ChemicalRecyclingPlasticStallkamp,
             self.data["chemical_recycling_plastic_stallkamp"],
@@ -99,11 +100,12 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
         return self._get_capacity_existing(
             element,
             share,
-            stallkamp.get_plastic_waste_per_olefin(),
+            stallkamp.get_plastic_waste_per_naphtha(),
+            "MW",
             f"The chemical recycling capacity, {share:.1%} of the installed capacity, "
             "which PRE gives for Europe only, is split among the countries like the "
             "installed capacity.",
-            "olefin (Stallkamp et al. 2024)",
+            "MWh of pyrolysis oil (naphtha, Stallkamp et al. 2024)",
         )
 
     def calculate_input_capacity(self) -> pd.DataFrame:
@@ -135,12 +137,13 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
         element: ConversionTechnology,
         share: float,
         waste_per_output: float,
+        unit: str,
         share_description: str,
         output_description: str,
     ) -> Attribute:
-        """Existing capacity (t/h of output) of a recycling technology with the
-        share `share` of the installed input capacity, built along the PRE capacity
-        growth."""
+        """Existing capacity (in `unit`, t/h of plastic waste divided by
+        `waste_per_output`) of a recycling technology with the share `share` of the
+        installed input capacity, built along the PRE capacity growth."""
         nodes = list(element.model.config.system.set_nodes)
         capacity = self.calculate_input_capacity().reindex(nodes, fill_value=0.0)
         output = capacity * share * Constants.T_PER_MT / Constants.HOURS_PER_YEAR
@@ -150,7 +153,7 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
         named = self._pre.get_country_capacity()
         return element.capacity_existing.set_data(
             default_value=0.0,
-            unit="tproduct/h",
+            unit=unit,
             df=format_capacity_existing(addition),
             source=SourceInformation(
                 description=(
@@ -164,8 +167,8 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
                     "of every node grows like the EU27+3 capacity from "
                     f"{total.index[0]}; the capacity of {total.index[0]} is built "
                     "evenly over the lifetime before. The input capacity is "
-                    f"converted to output with {waste_per_output} t of plastic waste "
-                    f"per t of {output_description}."
+                    f"converted to output with {waste_per_output:.4g} t of plastic "
+                    f"waste per {output_description}."
                 ),
                 metadata=self.metadata,
             ),

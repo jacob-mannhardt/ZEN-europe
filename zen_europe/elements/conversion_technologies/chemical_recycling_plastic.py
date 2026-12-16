@@ -1,4 +1,4 @@
-# demandreductioncircularity: new technology plastic waste -> olefin (chemical)
+# demandreductioncircularity: new technology plastic waste -> naphtha (chemical)
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -29,9 +29,6 @@ from zen_europe.datasets.dataset_collections.technology_diffusion import (
 from zen_europe.datasets.datasets.carrier.plastic_waste_saputra_lase import (
     PlasticWasteSaputraLase,
 )
-from zen_europe.datasets.datasets.technology.chemical_recycling_plastic_garcia_gutierrez import (  # noqa: E501
-    ChemicalRecyclingPlasticGarciaGutierrez,
-)
 from zen_europe.datasets.datasets.technology.chemical_recycling_plastic_stallkamp import (  # noqa: E501
     ChemicalRecyclingPlasticStallkamp,
 )
@@ -42,21 +39,22 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class ChemicalRecyclingPlastic(ConversionTechnology):
-    """Chemical recycling (pyrolysis) of plastic waste back into olefins."""
+    """Chemical recycling (pyrolysis) of plastic waste to pyrolysis oil, which the
+    steam cracker (olefin_from_naphtha) turns back into olefins like naphtha."""
 
     name: str = "chemical_recycling_plastic"
 
-    def __init__(self, model: Model, power_unit: str = "tproduct/h"):
+    def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
 
     # ---------- Required methods that are called during object construction ----------
 
     def _set_reference_carrier(self) -> Attribute:
         """
-        Sets the reference carrier to olefin.
+        Sets the reference carrier to naphtha.
         """
         return Attribute(
-            name="reference_carrier", default_value=["olefin"], element=self
+            name="reference_carrier", default_value=["naphtha"], element=self
         )
 
     def _set_input_carrier(self) -> Attribute:
@@ -71,16 +69,14 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
 
     def _set_output_carrier(self) -> Attribute:
         """
-        Sets the output carrier to olefin.
+        Sets the output carrier to naphtha.
         """
-        return Attribute(name="output_carrier", default_value=["olefin"], element=self)
+        return Attribute(name="output_carrier", default_value=["naphtha"], element=self)
 
     # ---------- Required methods that are called during object build ----------
 
-    def _costs(
-        self,
-    ) -> ChemicalRecyclingPlasticGarciaGutierrez:
-        return ChemicalRecyclingPlasticGarciaGutierrez(source_path=self.source_path)
+    def _stallkamp(self) -> ChemicalRecyclingPlasticStallkamp:
+        return ChemicalRecyclingPlasticStallkamp(source_path=self.source_path)
 
     def _set_lifetime(self) -> Attribute:
         """
@@ -106,31 +102,34 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
         Return the conversion factor of chemical recycling.
 
         """
-        stallkamp_dataset = ChemicalRecyclingPlasticStallkamp(
-            source_path=self.source_path
-        )
-        return stallkamp_dataset.get_conversion_factor(self)
+        return self._stallkamp().get_conversion_factor(self)
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """
         Sets the specific capex of chemical recycling.
 
         """
-        return self._costs().get_capex_specific_conversion(self)
+        return self._stallkamp().get_capex_specific_conversion(
+            self, self.settings.time.price_year
+        )
 
     def _set_opex_specific_fixed(self) -> Attribute:
         """
         Sets the specific fixed opex of chemical recycling.
 
         """
-        return self._costs().get_opex_specific_fixed(self)
+        return self._stallkamp().get_opex_specific_fixed(
+            self, self.settings.time.price_year
+        )
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
         Sets the specific variable opex of chemical recycling.
 
         """
-        return self._costs().get_opex_specific_variable(self)
+        return self._stallkamp().get_opex_specific_variable(
+            self, self.settings.time.price_year
+        )
 
     def _set_capacity_existing(self) -> Attribute:
         """
