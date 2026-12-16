@@ -19,6 +19,9 @@ from zen_europe.elements.conversion_technologies import (
     MechanicalRecyclingPlastic,
     PlasticWasteToLandfill,
 )
+from zen_europe.utils.circularity_demand_reduction_scenarios import (
+    INDUSTRIAL_CIRCULAR_PUSH,
+)
 
 TECHNOLOGIES = (MechanicalRecyclingPlastic, ChemicalRecyclingPlastic)
 
@@ -46,11 +49,11 @@ def test_treatment_shares_add_up_to_one() -> None:
     assert TREATMENT_SHARES.sum(axis=1).to_numpy() == pytest.approx(1.0)
 
 
-def test_mechanical_recycling_and_landfill_are_today_s_shares(
+def test_mechanical_recycling_cap_and_landfill_are_today_s_shares(
     default_model: Model,
 ) -> None:
     recycling = _input_share(
-        default_model, MechanicalRecyclingPlastic, "input_share_min"
+        default_model, MechanicalRecyclingPlastic, "input_share_max"
     )
     landfill_min = _input_share(
         default_model, PlasticWasteToLandfill, "input_share_min"
@@ -63,11 +66,42 @@ def test_mechanical_recycling_and_landfill_are_today_s_shares(
     assert landfill_max.to_dict() == pytest.approx(landfill_min.to_dict())
 
 
-def test_fixed_shares_leave_waste_for_incineration(default_model: Model) -> None:
-    """Recycling and landfill together never exceed the plastic waste, so the
-    reference is feasible; the rest is incinerated."""
-    fixed = sum(
-        _input_share(default_model, element_cls, "input_share_min")
+def test_chemical_recycling_cap_is_today_s_chemical_share(
+    default_model: Model,
+) -> None:
+    """Today's recycling share times the chemical share of the PRE recycling
+    capacity (0.15 of 13.2 Mt)."""
+    chemical = _input_share(default_model, ChemicalRecyclingPlastic, "input_share_max")
+    assert chemical["DE"] == pytest.approx(0.37 * 0.15 / 13.2)
+
+
+def test_recycling_caps_and_landfill_leave_waste_for_incineration(
+    default_model: Model,
+) -> None:
+    """In the reference, the recycling caps and the fixed landfill share together
+    never exceed the plastic waste; the rest is incinerated."""
+    shares = sum(
+        _input_share(default_model, element_cls, "input_share_max")
         for element_cls in (*TECHNOLOGIES, PlasticWasteToLandfill)
     )
-    assert (cast(pd.Series, fixed) <= 1.0 + 1e-9).all()
+    assert (cast(pd.Series, shares) <= 1.0 + 1e-9).all()
+
+
+@pytest.mark.parametrize(
+    ("element_cls", "push_share"),
+    [(MechanicalRecyclingPlastic, 0.46), (ChemicalRecyclingPlastic, 0.19)],
+)
+def test_push_caps_recycling_at_the_improved_scenario(
+    model: Model, element_cls: type[ConversionTechnology], push_share: float
+) -> None:
+    """Industrial circular push: 46% mechanical and 19% chemical recycling
+    (Saputra Lase et al. 2023), not all of the plastic waste."""
+    model.settings = Settings.model_validate(
+        {"scenario": {"industrial_circular_push": True}}
+    )
+    model.config.system.set_nodes = model.settings.region.set_nodes
+    element = element_cls(model=model)
+    element._build_attribute("input_share_max")
+    push = element.input_share_max.scenarios[INDUSTRIAL_CIRCULAR_PUSH].df
+    assert push is not None
+    assert cast(pd.Series, push).to_numpy() == pytest.approx(push_share)

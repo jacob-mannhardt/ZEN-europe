@@ -1,4 +1,5 @@
 from .ceramic_production_data import CeramicProductionData
+from .chemical_recycling_share import ChemicalRecyclingShare
 from .clinker_data import ClinkerData
 from .concrete_waste_generation import ConcreteWasteGeneration
 from .edges import Edges
@@ -34,6 +35,7 @@ __all__ = [
     "FoodProductionData",
     "ExistingCapacityPhotovoltaics",
     "ExistingCapacityPlasticRecycling",
+    "ChemicalRecyclingShare",
     "ExistingCapacityPyrolysis",
     "SteelProcessEmissions",
 ]

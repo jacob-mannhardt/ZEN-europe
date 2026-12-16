@@ -86,8 +86,6 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
     def _set_data(self) -> pd.Series:
         return pd.Series(
             {
-                # chemical recycling, negligible, set to 0 in the reference
-                "chemical_recycling_plastic": 0.0,
                 # Mt post-consumer plastic waste collected, EU27+3 2022, p. 20
                 "waste_collected": 32.3,
                 # Mt converted plastics demand, EU27+3 2022, p. 62
@@ -101,13 +99,6 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
         )
 
     # -------- methods ------------------------
-
-    def get_recycling_share(self, technology: str) -> float:
-        """
-        Get the share of plastic waste treated by a recycling technology today,
-        the same in all countries.
-        """
-        return float(self.data[technology])
 
     def get_treatment_share(
         self, treatment: str, element: ConversionTechnology

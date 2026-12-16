@@ -1,11 +1,10 @@
 """Unit tests for the existing capacity of mechanical and chemical plastic
-recycling and their lifetime, construction time and diffusion rate."""
+recycling and their lifetime and construction time."""
 
 from __future__ import annotations
 
 from typing import cast
 
-import numpy as np
 import pandas as pd
 import pytest
 from zen_creator import ConversionTechnology, Model
@@ -103,20 +102,13 @@ def test_existing_capacity_is_the_output_of_today_s_capacity(
 @pytest.mark.parametrize(
     "element_cls", [MechanicalRecyclingPlastic, ChemicalRecyclingPlastic]
 )
-def test_recycling_uses_pyrolysis_times_and_no_diffusion_limit(
+def test_recycling_uses_pyrolysis_times(
     model: Model, element_cls: type[ConversionTechnology]
 ) -> None:
     model.settings = Settings.model_validate(
-        {
-            "investment": {
-                "use_construction_times": True,
-                "use_diffusion_rates": True,
-            }
-        }
+        {"investment": {"use_construction_times": True}}
     )
     element = _element(model, element_cls)
-    element._build_attribute("max_diffusion_rate")
     for attribute in ("lifetime", "construction_time"):
         assert "'pyrolysis' used as a proxy" in str(getattr(element, attribute).sources)
     assert cast(float, element.construction_time.default_value) > 0
-    assert element.max_diffusion_rate.default_value == np.inf

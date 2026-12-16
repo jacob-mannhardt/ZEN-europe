@@ -15,8 +15,8 @@ class PlasticWasteSaputraLase(Dataset[pd.Series]):
 
     In line with the JRC "Improved scenario", 65% of post-consumer plastic
     waste is recycled: 46% through mechanical recycling and 19% through
-    chemical recycling. Used as minimum shares in the industrial circular push
-    scenario of the MSc thesis of U. Bhagole.
+    chemical recycling. Used as the maximum shares of mechanical and chemical
+    recycling in the industrial circular push scenario.
     """
 
     name = "plastic_waste_saputra_lase"

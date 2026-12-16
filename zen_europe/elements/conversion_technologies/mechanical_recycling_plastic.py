@@ -20,6 +20,9 @@ from zen_europe.datasets.dataset_collections.existing_capacity_plastic_recycling
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
     PlasticWastePlasticsEurope,
 )
@@ -36,11 +39,7 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class MechanicalRecyclingPlastic(ConversionTechnology):
-    """Mechanical recycling of plastic waste into new plastic.
-
-    The maximum diffusion rate keeps the ZEN-creator default (no limit), also with
-    use_diffusion_rates.
-    """
+    """Mechanical recycling of plastic waste into new plastic."""
 
     name: str = "mechanical_recycling_plastic"
 
@@ -142,62 +141,30 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
             self.settings, self.source_path
         ).get_capacity_existing_mechanical(self)
 
+    def _set_max_diffusion_rate(self) -> Attribute:
+        """
+        Sets the maximum diffusion rate of mechanical recycling, with the class of
+        industrial technologies (thermal) as a proxy.
+        """
+        if not self.settings.investment.use_diffusion_rates:
+            return self.max_diffusion_rate
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")
+
     # demand_share_* and input_share_* are defined in the ZEN-creator branch
     # circularity_demand_reduction (tech_share_limits plugin)
-    def _set_input_share_min(self) -> Attribute:
-        """
-        Return the minimum share of the plastic waste used by mechanical
-        recycling.
-
-        Reference: today's recycling share of each country (min = max, kept
-        constant). Industrial circular push: at least 46%.
-        """
-        today = PlasticWastePlasticsEurope(source_path=self.source_path)
-        improved = PlasticWasteSaputraLase(source_path=self.source_path)
-        share = today.get_treatment_share("recycling", self)
-        share_s2 = improved.get_recycling_share(self.name)
-        attr = self.input_share_min  # type: ignore[attr-defined]
-        attr.set_data(
-            df=input_share_series(self, "plastic_waste", share, "input_share_min"),
-            unit="1",
-            source=SourceInformation(
-                description=(
-                    "Reference: mechanical recycling treats exactly the share of "
-                    "the post-consumer plastic waste each country recycled in 2022 "
-                    f"({share.min():.0%} to {share.max():.0%}), kept constant over "
-                    "time."
-                ),
-                metadata=today.metadata,
-            ),
-        )
-        if self.settings.scenario.industrial_circular_push:
-            attr.add_scenarios(
-                Scenario(
-                    INDUSTRIAL_CIRCULAR_PUSH,
-                    df=input_share_series(
-                        self, "plastic_waste", share_s2, "input_share_min"
-                    ),
-                )
-            )
-        attr.add_source(
-            SourceInformation(
-                description=(
-                    f"Industrial circular push: mechanical recycling treats at least "
-                    f"{share_s2:.0%} of the plastic waste (JRC improved scenario)."
-                ),
-                metadata=improved.metadata,
-            )
-        )
-        return attr
-
     def _set_input_share_max(self) -> Attribute:
         """
         Return the maximum share of the plastic waste used by mechanical
         recycling.
 
-        Reference: today's recycling share of each country (min = max).
-        Industrial circular push: no upper limit (share 1), as in the model input
-        of the thesis.
+        Reference: today's recycling share of each country. Industrial circular
+        push: the mechanical recycling share of the improved scenario of Saputra
+        Lase et al. (2023), since not all plastic waste can be recycled
+        mechanically (thermosets, multilayers, sorting residues). There is no
+        minimum share; the diffusion rate limits the growth.
         """
         today = PlasticWastePlasticsEurope(source_path=self.source_path)
         share = today.get_treatment_share("recycling", self)
@@ -215,20 +182,27 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
                 metadata=today.metadata,
             ),
         )
+        improved = PlasticWasteSaputraLase(source_path=self.source_path)
+        push_share = improved.get_recycling_share(self.name)
         if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,
                     df=input_share_series(
-                        self, "plastic_waste", 1.0, "input_share_max"
+                        self, "plastic_waste", push_share, "input_share_max"
                     ),
                 )
             )
         attr.add_source(
-            AssumptionInformation(
+            SourceInformation(
                 description=(
-                    "Industrial circular push: no upper limit on mechanical recycling"
+                    "Industrial circular push: mechanical recycling treats at most "
+                    f"{push_share:.0%} of the post-consumer plastic waste, the share "
+                    "of the improved scenario (in line with the JRC improved "
+                    "scenario), as not all plastic waste can be recycled "
+                    "mechanically."
                 ),
+                metadata=improved.metadata,
             )
         )
         return attr
