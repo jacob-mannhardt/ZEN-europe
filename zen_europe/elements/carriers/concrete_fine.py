@@ -12,8 +12,9 @@ from zen_creator.elements import Carrier
 class ConcreteFine(Carrier):
     """Concrete fine carrier class.
 
-    Fines recovered from concrete waste (concrete_fine_collection), used as
-    raw material for clinker (cement_fines_for_clinker).
+    Fines (0-4 mm) recovered from concrete waste (concrete_fine_collection), used
+    as raw material for clinker (cement_fines_for_clinker) or to recover their
+    unhydrated cement (cement_recycling).
     """
 
     name: str = "concrete_fine"

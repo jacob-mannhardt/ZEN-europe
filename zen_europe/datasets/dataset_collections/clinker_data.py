@@ -33,11 +33,15 @@ from zen_europe.datasets.datasets.carrier.british_geological_survey import (
 from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
     ConcreteCompositionLi,  # demandreductioncircularity
 )
+from zen_europe.datasets.datasets.technology.cement_recycling_kulisch import (
+    WATER_CEMENT_RATIO_DEMOLISHED_CONCRETE,  # demandreductioncircularity
+    CementRecyclingKulisch,
+)
 from zen_europe.datasets.datasets.technology.cement_recycling_moreno_juez import (
     CementRecyclingMorenoJuez,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.technology.cement_recycling_van_ekenstein import (
-    CementRecyclingVanEkenstein,  # demandreductioncircularity
+from zen_europe.datasets.datasets.technology.cement_recycling_zhang import (
+    CementRecyclingZhang,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.cement_to_concrete_mpa import (
     CementToConcreteMPA,  # demandreductioncircularity
@@ -69,12 +73,11 @@ class ClinkerData(DatasetCollection):
             # demandreductioncircularity: datasets of the concrete chain
             "concrete_composition_li": (ConcreteCompositionLi(self.source_path)),
             "cement_to_concrete_mpa": (CementToConcreteMPA(self.source_path)),
-            "cement_recycling_van_ekenstein": (
-                CementRecyclingVanEkenstein(self.source_path)
-            ),
+            "cement_recycling_kulisch": (CementRecyclingKulisch(self.source_path)),
             "cement_recycling_moreno_juez": (
                 CementRecyclingMorenoJuez(self.source_path)
             ),
+            "cement_recycling_zhang": (CementRecyclingZhang(self.source_path)),
         }
 
     def _calculate_clinker_demand(self, element: Carrier) -> pd.DataFrame:
@@ -438,30 +441,130 @@ class ClinkerData(DatasetCollection):
         return attr
 
     # demandreductioncircularity: new method, cement_recycling
-    def get_conversion_factor_cement_recycling(
-        self, element: ConversionTechnology
-    ) -> Attribute:
+    def _calculate_material_per_recovered_cement(
+        self,
+    ) -> tuple[float, float, float, float]:
         """
-        Get the conversion factor of cement_recycling (recovery of unhydrated
-        cement from concrete waste): the concrete waste input (Van Ekenstein et
-        al. 2024) and the electricity use (Moreno-Juez et al. 2020).
+        Calculate the cement content of concrete, the unhydrated share of the
+        cement, and the concrete and concrete fines that hold one ton of unhydrated
+        cement.
         """
-        attr = element.conversion_factor
-        van_ekenstein_dataset = cast(
-            CementRecyclingVanEkenstein,
-            self.data["cement_recycling_van_ekenstein"],
+        li_dataset = cast(ConcreteCompositionLi, self.data["concrete_composition_li"])
+        kulisch_dataset = cast(
+            CementRecyclingKulisch, self.data["cement_recycling_kulisch"]
         )
         moreno_juez_dataset = cast(
             CementRecyclingMorenoJuez,
             self.data["cement_recycling_moreno_juez"],
         )
-        waste = van_ekenstein_dataset.get_concrete_waste_per_cement()
-        electricity = moreno_juez_dataset.get_electricity_per_cement()
+        cement = li_dataset.get_cement_per_concrete()
+        unhydrated = kulisch_dataset.get_residual_cement_per_cement()
+        concrete = 1 / (cement * unhydrated)
+        fines = concrete * moreno_juez_dataset.get_fines_per_concrete()
+        return cement, unhydrated, concrete, fines
+
+    # demandreductioncircularity: new method, cement_recycling
+    def get_conversion_factor_cement_recycling(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of cement_recycling: the concrete fines that hold
+        one ton of unhydrated cement (Li 2003, Crista 2024, Kulisch et al. 2022,
+        Moreno-Juez et al. 2020) and the energy of their heating-air classification
+        (Moreno-Juez et al. 2020).
+
+        The cement paste, and with it the unhydrated cement, ends up in the fines.
+        The heat of the heating-air classification mostly dries the fines and heats
+        them to 120-250 °C, so it is supplied as industrial heat of 150-200 °C.
+        """
+        attr = element.conversion_factor
+        moreno_juez_dataset = cast(
+            CementRecyclingMorenoJuez,
+            self.data["cement_recycling_moreno_juez"],
+        )
+        cement, unhydrated, concrete, fines = (
+            self._calculate_material_per_recovered_cement()
+        )
+        fines_per_concrete = fines / concrete
+        energy = moreno_juez_dataset.get_classification_energy_per_fines()
+        mj_per_gwh = 1000 * Constants.GJ_PER_GWH
+        electricity = (
+            fines * energy["has_electricity_kwh"] * Constants.GJ_PER_MWH / mj_per_gwh
+        )
+        heat = fines * energy["has_fuel_mj"] / mj_per_gwh
+        attr.set_data(
+            default_value=[
+                {
+                    "concrete_fine": {
+                        "default_value": fines,
+                        "unit": "tproduct/tproduct",
+                    }
+                },
+                {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
+                {
+                    "heat_industry_150_200": {
+                        "default_value": heat,
+                        "unit": "GWh/tproduct",
+                    }
+                },
+            ],
+            source=SourceInformation(
+                description=(
+                    f"Recovering one ton of unhydrated cement needs {fines:.1f} t of "
+                    "concrete fines, assuming that all of it is separated. Concrete "
+                    f"holds {cement:.4f} t of cement per t (cement content of 330 "
+                    "kg/m3, Li 2003; concrete density of 2400 kg/m3, Crista 2024), "
+                    f"of which {unhydrated:.1%} remains unhydrated in a paste with "
+                    "the water/cement ratio of "
+                    f"{WATER_CEMENT_RATIO_DEMOLISHED_CONCRETE}, the normal-strength "
+                    "concrete of Kulisch et al. (2022) "
+                    "(mean of three methods after 28 days). Demolished concrete is "
+                    "mostly of normal strength; the pastes with lower ratios are "
+                    "high-performance concretes. One ton of unhydrated cement is "
+                    f"thus held by {concrete:.1f} t of concrete, which gives "
+                    f"{fines_per_concrete:.0%} fines (0-4 mm; Moreno-Juez et al. "
+                    "2020, mean of siliceous and limestone concrete); the cement "
+                    "paste ends up in the fines (assumption). The heating-air "
+                    "classification of the fines needs "
+                    f"{energy['has_electricity_kwh']} kWh of electricity and "
+                    f"{energy['has_fuel_mj']} MJ of fuel per t (Moreno-Juez et al. "
+                    "2020), supplied as industrial heat of 150-200 °C (assumption: "
+                    "the heat mostly dries the fines and heats them to 120-250 °C)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, concrete_fine_collection
+    def get_conversion_factor_concrete_fine_collection(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the conversion factor of concrete_fine_collection: the concrete waste
+        per ton of fines (0-4 mm) and the energy of crushing and dry recovery
+        (Moreno-Juez et al. 2020).
+
+        The crusher runs on diesel in the source and is assumed to use the same
+        energy as electricity.
+        """
+        attr = element.conversion_factor
+        moreno_juez_dataset = cast(
+            CementRecyclingMorenoJuez,
+            self.data["cement_recycling_moreno_juez"],
+        )
+        concrete = moreno_juez_dataset.get_concrete_per_fines()
+        energy = moreno_juez_dataset.get_separation_energy_per_concrete()
+        electricity_mj = (
+            energy["crushing_diesel_mj"]
+            + energy["adr_electricity_kwh"] * Constants.GJ_PER_MWH
+        )
+        electricity = concrete * electricity_mj / (1000 * Constants.GJ_PER_GWH)
         attr.set_data(
             default_value=[
                 {
                     "concrete_waste": {
-                        "default_value": waste,
+                        "default_value": concrete,
                         "unit": "tproduct/tproduct",
                     }
                 },
@@ -469,10 +572,129 @@ class ClinkerData(DatasetCollection):
             ],
             source=SourceInformation(
                 description=(
-                    f"Recovering one ton of unhydrated cement needs {waste} t of "
-                    "concrete waste (Van Ekenstein et al. 2024) and "
-                    f"{electricity * 1000:.3f} MWh of electricity (Moreno-Juez et al. "
-                    "2020, heating-air classification)."
+                    "The fines are the 0-4 mm fraction of the crushed concrete, sand "
+                    "with attached hydrated cement paste: "
+                    f"{concrete:.2f} t of concrete waste per t of fines, the inverse "
+                    f"of the mean fines yield of {1 / concrete:.0%} of siliceous and "
+                    "limestone concrete (32% and 48%; Moreno-Juez et al. 2020). Per "
+                    f"t of concrete, crushing needs {energy['crushing_diesel_mj']} MJ, "
+                    "supplied as electricity instead of the diesel of the source "
+                    "(assumption), and the dry recovery "
+                    f"{energy['adr_electricity_kwh']:.3f} kWh of electricity; "
+                    f"{electricity * 1e6:.2f} kWh per t of fines."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, concrete_fine_collection
+    def get_opex_specific_variable_concrete_fine_collection(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the variable opex of concrete_fine_collection: the depreciation of the
+        crushing set and the ADR per t of concrete (Zhang et al. 2019, Moreno-Juez
+        et al. 2020) and the transport of the ADR to the site (Zhang et al. 2019),
+        per t of fines.
+
+        The source gives the equipment cost per operating hour, so it enters as
+        variable opex and the capex is left at zero.
+        """
+        attr = element.opex_specific_variable
+        moreno_juez_dataset = cast(
+            CementRecyclingMorenoJuez,
+            self.data["cement_recycling_moreno_juez"],
+        )
+        zhang_dataset = cast(CementRecyclingZhang, self.data["cement_recycling_zhang"])
+        price_year = element.settings.time.price_year
+        costs = zhang_dataset.get_costs(price_year)
+        productivity = moreno_juez_dataset.get_productivity()
+        adr_input = moreno_juez_dataset.get_adr_input_per_concrete()
+        concrete = moreno_juez_dataset.get_concrete_per_fines()
+        cost_per_concrete = (
+            costs["crushing_depreciation"] / productivity["crushing"]
+            + costs["adr_depreciation"] / productivity["adr"] * adr_input
+            + costs["adr_transport"]
+        )
+        opex = concrete * cost_per_concrete
+        attr.set_data(
+            default_value=opex,
+            unit="Euro/tproduct",
+            source=SourceInformation(
+                description=(
+                    f"{opex:.2f} Euro of {price_year} per t of fines: "
+                    f"{concrete:.2f} t of concrete per t of fines (Moreno-Juez et "
+                    "al. 2020) times the cost per t of concrete. The cost per t of "
+                    "concrete is the depreciation of the crushing set "
+                    f"({costs['crushing_depreciation']:.2f} Euro/h) at "
+                    f"{productivity['crushing']:.0f} t/h and of the ADR with quality "
+                    f"sensor ({costs['adr_depreciation']:.2f} Euro/h) at "
+                    f"{productivity['adr']:.0f} t/h of the {adr_input:.0%} of the "
+                    "concrete that the ADR treats, plus the transport of the ADR to "
+                    f"the demolition site ({costs['adr_transport']:.3f} Euro/t of "
+                    "concrete). Costs from Zhang et al. (2019, Table 4, Euro of "
+                    f"{zhang_dataset.MONEY_YEAR}, inflated to {price_year}), "
+                    "productivities from Moreno-Juez et al. (2020, Table 4). The "
+                    "source gives the equipment cost per operating hour, so it is "
+                    "variable opex and the capex is zero. Personnel cost is left out "
+                    "because the crew of each unit is not given; energy is a "
+                    "separate input."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, cement_recycling
+    def get_opex_specific_variable_cement_recycling(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """
+        Get the variable opex of cement_recycling: the depreciation of the HAS
+        (Zhang et al. 2019) at its productivity (Moreno-Juez et al. 2020) and the
+        transport of the HAS to the site (Zhang et al. 2019), per t of recovered
+        cement.
+
+        The source gives the equipment cost per operating hour, so it enters as
+        variable opex and the capex is left at zero.
+        """
+        attr = element.opex_specific_variable
+        moreno_juez_dataset = cast(
+            CementRecyclingMorenoJuez,
+            self.data["cement_recycling_moreno_juez"],
+        )
+        zhang_dataset = cast(CementRecyclingZhang, self.data["cement_recycling_zhang"])
+        price_year = element.settings.time.price_year
+        costs = zhang_dataset.get_costs(price_year)
+        productivity = moreno_juez_dataset.get_productivity()
+        _, _, concrete, fines = self._calculate_material_per_recovered_cement()
+        cost_per_fines = (
+            costs["has_depreciation"] / productivity["has"]
+            + costs["has_transport"] * concrete / fines
+        )
+        opex = fines * cost_per_fines
+        attr.set_data(
+            default_value=opex,
+            unit="Euro/tproduct",
+            source=SourceInformation(
+                description=(
+                    f"{opex:.1f} Euro of {price_year} per t of recovered cement: "
+                    f"{fines:.1f} t of fines per t of cement (see the conversion "
+                    "factor) times the cost per t of fines. The cost per t of fines "
+                    "is the depreciation of the HAS "
+                    f"({costs['has_depreciation']:.2f} Euro/h) at "
+                    f"{productivity['has']:.0f} t/h, plus the transport of the HAS "
+                    "to the demolition site (the transport of the ADR and HAS set "
+                    "minus that of the ADR alone, "
+                    f"{costs['has_transport']:.3f} Euro/t of concrete). Costs from "
+                    "Zhang et al. (2019, Table 4, Euro of "
+                    f"{zhang_dataset.MONEY_YEAR}, inflated to {price_year}), "
+                    "productivity from Moreno-Juez et al. (2020, Table 4). The "
+                    "source gives the equipment cost per operating hour, so it is "
+                    "variable opex and the capex is zero. Personnel cost is left out "
+                    "because the crew of each unit is not given; energy is a "
+                    "separate input."
                 ),
                 metadata=self.metadata,
             ),

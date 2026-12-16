@@ -1,6 +1,9 @@
 from .BF_BOF_CCS import BF_BOF_CCS
 from .biomass_plant_CCS import BiomassPlantCCS
 from .biomass_to_cement_fuel import BiomassToCementFuel
+from .cement_fines_for_clinker import (
+    CementFinesForClinker,  # demandreductioncircularity
+)
 from .cement_post_comb import CementPostComb
 from .ceramic_post_comb import CeramicPostComb
 from .coal_to_cement_fuel import CoalToCementFuel
@@ -23,6 +26,7 @@ __all__ = [
     "NaturalGasTurbineCCS",
     "BiomassPlantCCS",
     "SMR_CCS",
+    "CementFinesForClinker",  # demandreductioncircularity
     "CementPostComb",
     "BF_BOF_CCS",
     "NG_DRI_CCS",

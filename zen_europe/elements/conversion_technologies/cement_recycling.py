@@ -1,4 +1,4 @@
-# demandreductioncircularity: new technology concrete waste -> cement
+# demandreductioncircularity: new technology concrete fines -> cement
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -12,18 +12,11 @@ from zen_creator import (
     Attribute,
     ConversionTechnology,
     Scenario,
-    SourceInformation,
 )
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
-from zen_europe.datasets.datasets.technology.cement_recycling_cordis import (
-    CementRecyclingCORDIS,
-)
-from zen_europe.datasets.datasets.technology.cement_recycling_kulisch import (
-    CementRecyclingKulisch,
-)
-from zen_europe.datasets.datasets.technology.cement_recycling_wits import (
-    CementRecyclingWITS,
+from zen_europe.datasets.dataset_collections.technology_cost_database import (
+    TechnologyCostDatabase,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,
@@ -31,8 +24,21 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
 
 
 class CementRecycling(ConversionTechnology):
-    """Recovery of unhydrated cement particles from concrete waste, which are
-    reintroduced as cement and bypass the clinker kiln."""
+    """Recovery of the unhydrated cement in concrete fines, which replaces cement
+    and bypasses the clinker kiln.
+
+    The fines (0-4 mm) come from crushing and dry recovery of concrete waste
+    (concrete_fine_collection) and hold the cement paste. The process data describe
+    a cement additive, not recovered cement: the heating-air classification of the
+    fines (Moreno-Juez et al. 2020) gives ultrafine particles of mostly hydrated
+    cement paste and mineral dust, tested as a supplementary cementitious material
+    that replaces up to 10% of the binder. No process that isolates the unhydrated
+    cement at scale is known. The technology therefore counts only the unhydrated
+    cement in the processed fines (Kulisch et al. 2022) as cement that replaces
+    cement one to one, and assumes that all of it is separated. The equipment cost
+    is given per operating hour (Zhang et al. 2019) and enters as variable opex; the
+    capex is zero.
+    """
 
     name: str = "cement_recycling"
 
@@ -51,11 +57,12 @@ class CementRecycling(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carriers to concrete waste and electricity.
+        Sets the input carriers to concrete fines, electricity and industrial heat
+        of 150-200 °C.
         """
         return Attribute(
             name="input_carrier",
-            default_value=["concrete_waste", "electricity"],
+            default_value=["concrete_fine", "electricity", "heat_industry_150_200"],
             element=self,
         )
 
@@ -81,6 +88,16 @@ class CementRecycling(ConversionTechnology):
         )
         return attr
 
+    def _set_construction_time(self) -> Attribute:
+        """
+        Sets the construction time of cement recycling, with pyrolysis as a proxy.
+
+        """
+        if not self.settings.investment.use_construction_times:
+            return self.construction_time
+        tech_db = TechnologyCostDatabase(self.settings, self.source_path)
+        return tech_db.get_construction_time(self, proxy_element_name="pyrolysis")
+
     def _set_conversion_factor(self) -> Attribute:
         """
         Return the conversion factor of cement recycling.
@@ -89,36 +106,29 @@ class CementRecycling(ConversionTechnology):
         clinker_data = ClinkerData(source_path=self.source_path)
         return clinker_data.get_conversion_factor_cement_recycling(self)
 
-    def _set_capex_specific_conversion(self) -> Attribute:
-        """
-        Sets the specific capex of cement recycling.
-
-        """
-        cordis_dataset = CementRecyclingCORDIS(source_path=self.source_path)
-        return cordis_dataset.get_capex_specific_cement_recycling(self)
-
     def _set_opex_specific_variable(self) -> Attribute:
         """
-        Sets the specific variable opex of cement recycling.
-
+        Sets the specific variable opex of cement recycling: the equipment cost per
+        operating hour of the heating-air classification. The capex stays at zero.
         """
-        wits_dataset = CementRecyclingWITS(source_path=self.source_path)
-        return wits_dataset.get_opex_specific_variable_cement_recycling(self)
+        clinker_data = ClinkerData(source_path=self.source_path)
+        return clinker_data.get_opex_specific_variable_cement_recycling(self)
 
     # demand_share_* and input_share_* are defined in the ZEN-creator branch
     # circularity_demand_reduction (tech_share_limits plugin)
     def _set_input_share_max(self) -> Attribute:
         """
-        Return the maximum share of the concrete waste used by cement recycling.
+        Return the maximum share of the concrete fines used by cement recycling.
 
         Reference: 0, since unhydrated cement recovery is not applied at scale.
-        Industrial circular push: at most 21% of the concrete waste (Kulisch et
-        al. 2022). The electricity input keeps the default of 1 (no limit).
+        Industrial circular push: no upper limit (share 1); the yield of unhydrated
+        cement is in the conversion factor. The energy inputs keep the default
+        of 1 (no limit).
         """
         years = list(self.settings.time.years)
         nodes = list(self.model.config.system.set_nodes)
         index = pd.MultiIndex.from_product(
-            [["concrete_waste"], nodes, years], names=["carrier", "node", "year"]
+            [["concrete_fine"], nodes, years], names=["carrier", "node", "year"]
         )
         attr = self.input_share_max  # type: ignore[attr-defined]
         attr.set_data(
@@ -127,28 +137,25 @@ class CementRecycling(ConversionTechnology):
             source=AssumptionInformation(
                 description=(
                     "Unhydrated cement recovery is not yet deployed at scale, so "
-                    "cement recycling may use 0% of the concrete waste in the "
+                    "cement recycling may use 0% of the concrete fines in the "
                     "reference scenario"
                 ),
             ),
         )
-        kulisch_dataset = CementRecyclingKulisch(source_path=self.source_path)
-        share = kulisch_dataset.get_recoverable_share()
         if self.settings.scenario.industrial_circular_push:
             attr.add_scenarios(
                 Scenario(
                     INDUSTRIAL_CIRCULAR_PUSH,
-                    df=pd.Series(share, index=index, name=attr.name),
+                    df=pd.Series(1.0, index=index, name=attr.name),
                 )
             )
         attr.add_source(
-            SourceInformation(
+            AssumptionInformation(
                 description=(
-                    f"Industrial circular push: cement recycling may use at most "
-                    f"{share:.0%} of the concrete waste, the midpoint of the 6-36% "
-                    "unhydrated cement in hardened concrete and paste."
+                    "Industrial circular push: cement recycling may process all of "
+                    "the concrete fines; the conversion factor holds the yield of "
+                    "unhydrated cement."
                 ),
-                metadata=kulisch_dataset.metadata,
             )
         )
         return attr

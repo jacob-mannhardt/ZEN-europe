@@ -13,9 +13,6 @@ from .bus_BEV import Bus_BEV  # demandreductioncircularity
 from .bus_BEV_charger import BusBEVCharger  # demandreductioncircularity
 from .bus_ICE_diesel import Bus_ICE_diesel  # demandreductioncircularity
 from .carbon_storage import CarbonStorage
-from .cement_fines_for_clinker import (
-    CementFinesForClinker,  # demandreductioncircularity
-)
 from .cement_production import CementProduction
 from .cement_recycling import CementRecycling  # demandreductioncircularity
 from .cement_to_concrete import CementToConcrete  # demandreductioncircularity
@@ -194,7 +191,6 @@ __all__ = [
     "ConcreteFineCollection",  # demandreductioncircularity
     "CementRecycling",  # demandreductioncircularity
     "RawMaterialForClinker",  # demandreductioncircularity
-    "CementFinesForClinker",  # demandreductioncircularity
     "BF_BOF",
     "H2_DRI",
     "NG_DRI",

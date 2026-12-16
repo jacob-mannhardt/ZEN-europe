@@ -19,9 +19,6 @@ from zen_europe.elements.carriers.concrete_waste import (
 from zen_europe.elements.carriers.raw_material_clinker import (
     RawMaterialClinker,  # demandreductioncircularity
 )
-from zen_europe.elements.conversion_technologies.cement_fines_for_clinker import (
-    CementFinesForClinker,  # demandreductioncircularity
-)
 from zen_europe.elements.conversion_technologies.cement_production import (
     CementProduction,
 )
@@ -45,6 +42,9 @@ from zen_europe.elements.conversion_technologies.raw_material_for_clinker import
 )
 from zen_europe.elements.retrofitting_technologies.biomass_to_cement_fuel import (
     BiomassToCementFuel,
+)
+from zen_europe.elements.retrofitting_technologies.cement_fines_for_clinker import (
+    CementFinesForClinker,  # demandreductioncircularity
 )
 from zen_europe.elements.retrofitting_technologies.cement_post_comb import (
     CementPostComb,

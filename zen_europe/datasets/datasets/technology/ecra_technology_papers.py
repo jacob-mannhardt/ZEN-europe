@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from zen_creator import Attribute, ConversionTechnology
+from zen_creator import Attribute, ConversionTechnology, RetrofittingTechnology
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
 from zen_creator.utils.attribute import SourceInformation
@@ -71,7 +71,8 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
     # demandreductioncircularity: raw material (limestone, clay, shale) per t clinker
     RAW_MATERIAL_PER_CLINKER = 1.55  # t raw material/t clinker
     # demandreductioncircularity: material input when recycled concrete fines replace
-    # 10 mass-% of the raw material mixture, Technology Paper 20, p. 81
+    # 10 mass-% of the raw material mixture, Technology Paper 20, p. 81; the
+    # technical maximum with average limestone and fines
     RAW_MATERIAL_DECREASE_WITH_FINES = 0.16  # t raw material/t clinker
     RECYCLED_CONCRETE_FINES_INCREASE = 0.16  # t recycled concrete fines/t clinker
 
@@ -242,6 +243,44 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
                     f"{self.RAW_MATERIAL_PER_CLINKER} t of raw material per t of "
                     f"clinker, {fines:.2f} t of fines replace the raw material of "
                     "one ton of clinker."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+        return attr
+
+    # demandreductioncircularity: new method, cement_fines_for_clinker
+    def get_retrofit_flow_coupling_factor_cement_fines_for_clinker(
+        self, element: RetrofittingTechnology
+    ) -> Attribute:
+        """
+        Get the retrofit flow coupling factor of cement_fines_for_clinker: the
+        clinker input material from concrete fines per t of clinker of the kiln.
+
+        Technology Paper 20 (p. 81): with an average limestone quality and an
+        average composition of the fines, up to about 10 mass-% of the raw material
+        mixture can be substituted, because the sand of the fines must be balanced
+        with limestone.
+
+        Returns:
+            Attribute: The coupling factor in t clinker input material per t clinker.
+        """
+        share = self.RECYCLED_CONCRETE_FINES_INCREASE / self.RAW_MATERIAL_PER_CLINKER
+        attr = element.retrofit_flow_coupling_factor
+        attr.set_data(
+            default_value=share,
+            unit="tproduct/tproduct",
+            source=SourceInformation(
+                description=(
+                    "Recycled concrete fines can replace up to about 10 mass-% of "
+                    "the raw material mixture of a kiln with an average limestone "
+                    "quality and an average fines composition, since their sand "
+                    "must be balanced with limestone (ECRA (2022), Technology Paper "
+                    f"20, p. 81): {self.RECYCLED_CONCRETE_FINES_INCREASE} t of "
+                    f"fines of the {self.RAW_MATERIAL_PER_CLINKER} t of raw material "
+                    f"per t of clinker, so at most {share:.3f} t of the clinker "
+                    "input material (the raw material of one ton of clinker) per t "
+                    "of clinker comes from concrete fines."
                 ),
                 metadata=self.metadata,
             ),
