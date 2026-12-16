@@ -73,13 +73,6 @@ ANNUAL_MILEAGE = {
     "tram_metro": 60000.0,
     "train": 200000.0,
 }
-# purchase cost of one tram in Euro as used in the thesis input (thesis Table
-# B.1). The thesis cites Guerrieri (2019) [71], who gives 2.5-3.5 M Euro per
-# tram, so 0.30 M Euro is probably a factor 10 too low (the thesis code marks it
-# as a placeholder). Kept for now so that ZEN-europe reproduces the thesis; to
-# use the source instead, take
-# TramGuerrieri.get_purchase_cost() (3.0 M Euro).
-TRAM_PURCHASE_COST_THESIS_INPUT = 0.30e6
 # assumed lifetime of a regional train in years (thesis Table 3.2)
 TRAIN_LIFETIME = 45
 
@@ -156,7 +149,8 @@ class PublicTransportVehicles(DatasetCollection):
             sistig = cast(BusSistig, self.data["sistig"])
             return sistig.get_purchase_cost(technology), "sistig"
         if technology == "tram_metro":
-            return TRAM_PURCHASE_COST_THESIS_INPUT, "guerrieri"
+            guerrieri = cast(TramGuerrieri, self.data["guerrieri"])
+            return guerrieri.get_purchase_cost(), "guerrieri"
         if technology == "train":
             bombardier = cast(TrainBombardier, self.data["bombardier"])
             return bombardier.get_purchase_cost(), "bombardier"
@@ -196,13 +190,6 @@ class PublicTransportVehicles(DatasetCollection):
             f"speed ({ANNUAL_MILEAGE[element.name]:.0f} km per year / 8760 h = "
             f"{speed:.2f} km/h)."
         )
-        if element.name == "tram_metro":
-            description += (
-                " The tram purchase cost of 0.30 M Euro is the value of the thesis "
-                "input (Table B.1). Its source, Guerrieri (2019), gives 2.5-3.5 M "
-                "Euro per tram, so the value is probably a factor 10 too low; it "
-                "is kept to reproduce the thesis."
-            )
         attr = element.capex_specific_conversion
         attr.set_data(
             default_value=capex,

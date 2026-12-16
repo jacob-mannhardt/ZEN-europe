@@ -14,9 +14,8 @@ class TramGuerrieri(Dataset[pd.Series]):
 
     Guerrieri (2019) states that each tram vehicle costs 2.5-3.5 M Euro (about
     3.6 M Euro with on-board energy storage). The midpoint, 3.0 M Euro, is
-    used. Todo: The thesis input used 0.30 M Euro (thesis Table B.1), which is a
-    factor 10 below its own source --> requires check and then also the capex of
-    other transport techs
+    used. The thesis input used 0.30 M Euro (thesis Table B.1), a factor 10
+    below this source.
     """
 
     name = "tram_guerrieri"
