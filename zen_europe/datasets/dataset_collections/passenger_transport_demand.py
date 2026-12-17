@@ -12,7 +12,8 @@ The scenarios change the demand of each mode:
 
 - demand factors (compact cities on urban transport, consumer demand reduction
   and crisis on all transport), taken for urban transport (buses, trams/metros),
-  regional transport (trains) or both (cars, 50/50 after Rich & Mabit 2012).
+  regional transport (trains) or both (cars, 75% urban and 25% regional after the
+  car mileage on trips below and above 100 km in MiD 2017).
 - modal shift on top (compact cities, consumer demand reduction): the
   passenger-km of trams/metros and trains grow by a share of their own
   passenger-km and the cars lose the same passenger-km; the buses keep theirs.
@@ -51,8 +52,8 @@ from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
 from zen_europe.datasets.datasets.carrier.car_driving_profile_ramp_mobility import (
     CarDrivingProfileRampMobility,
 )
-from zen_europe.datasets.datasets.carrier.car_urban_share_rich_mabit import (
-    CarUrbanShareRichMabit,
+from zen_europe.datasets.datasets.carrier.car_trip_distance_mid import (
+    CarTripDistanceMiD,
 )
 from zen_europe.datasets.datasets.carrier.dft_national_travel_survey import (
     DfTNationalTravelSurvey,
@@ -117,7 +118,7 @@ class PassengerTransportDemand(DatasetCollection):
             "passenger_mileage_demand": PassengerMileageDemand(
                 self.settings, self.source_path
             ),
-            "rich_mabit": CarUrbanShareRichMabit(self.source_path),
+            "car_trip_distance_mid": CarTripDistanceMiD(self.source_path),
             "ramp_mobility": CarDrivingProfileRampMobility(self.source_path),
             "national_travel_survey": DfTNationalTravelSurvey(self.source_path),
             "standard_load_profiles": StandardLoadProfiles(self.source_path),
@@ -167,7 +168,8 @@ class PassengerTransportDemand(DatasetCollection):
         if element.name == CAR:
             origin = (
                 "the vehicle-km driven by passenger cars (JRC-IDEES, DfT, BFS, SSB) "
-                "times the KBA car occupancy"
+                "times the car occupancy of Germany (Statistical Pocketbook "
+                "passenger-km over KBA vehicle-km)"
             )
             profile = (
                 "the hourly driving profile of the cars of the country "
@@ -233,9 +235,9 @@ class PassengerTransportDemand(DatasetCollection):
         regional factor, for the cars weighted by their share in each."""
         factors = PASSENGER_DEMAND_FACTORS.get(scenario, {})
         if mode == CAR:
-            rich_mabit = cast(CarUrbanShareRichMabit, self.data["rich_mabit"])
+            mid = cast(CarTripDistanceMiD, self.data["car_trip_distance_mid"])
             return sum(
-                rich_mabit.get_car_share(t) * factors.get(t, 1.0)
+                mid.get_car_share(t) * factors.get(t, 1.0)
                 for t in ("urban", "regional")
             )
         _, transport_type = _PUBLIC_MODES[mode]

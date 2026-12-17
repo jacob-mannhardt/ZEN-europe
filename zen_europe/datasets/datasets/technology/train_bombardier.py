@@ -10,11 +10,17 @@ from zen_creator.datasets.datasets.metadata import MetaData
 
 class TrainBombardier(Dataset[pd.Series]):
     """
-    Dataset class for the purchase cost of a regional train (5 M Euro), from
-    the contract of Deutsche Bahn and Bombardier for 29 commuter trains.
+    Dataset class for the purchase cost of a regional train.
+
+    Deutsche Bahn ordered 29 Bombardier Talent 2 electric multiple units (19
+    three-car and 10 five-car trains) for commuter services in central Germany in a
+    contract valued at approximately 146 M Euro (press release of 20 March 2014).
+    The purchase cost of a train is the contract value per train.
     """
 
     name = "train_bombardier"
+    # Euro of the year of the contract
+    MONEY_YEAR = 2014
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -29,18 +35,25 @@ class TrainBombardier(Dataset[pd.Series]):
             author=["Bombardier Transportation"],
             publication="Mass Transit Magazine",
             publication_year=2014,
-            url="https://www.masstransitmag.com/bombardier-29-trains",
+            url=(
+                "https://www.masstransitmag.com/rail/press-release/11354958/"
+                "bombardier-transportation-germany-deutsche-bahn-and-bombardier-"
+                "sign-contract-for-29-trains-for-commuter-service-in-central-germany"
+            ),
         )
 
     def _set_path(self) -> Path | None:
         return None
 
     def _set_data(self) -> pd.Series:
-        # purchase cost per train in Euro
-        return pd.Series({"train": 5.0e6}, name="purchase_cost")
+        return pd.Series(
+            {"contract_value": 146e6, "trains": 29},  # Euro, number of trains
+            name="contract",
+        )
 
     # -------- methods ------------------------
 
     def get_purchase_cost(self, technology: str = "train") -> float:
-        """Get the purchase cost of one train in Euro."""
-        return float(self.data[technology])
+        """Get the purchase cost of one train in Euro: the contract value per
+        train."""
+        return float(self.data["contract_value"] / self.data["trains"])

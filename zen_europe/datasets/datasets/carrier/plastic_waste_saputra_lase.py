@@ -13,10 +13,13 @@ class PlasticWasteSaputraLase(Dataset[pd.Series]):
     Dataset class for the improved recycling shares of post-consumer plastic
     waste.
 
-    In line with the JRC "Improved scenario", 65% of post-consumer plastic
-    waste is recycled: 46% through mechanical recycling and 19% through
-    chemical recycling. Used as the maximum shares of mechanical and chemical
-    recycling in the industrial circular push scenario.
+    In the scenarios with improved mechanical recycling (MR) and complementary
+    chemical recycling (CR), S4 and S5, 80% of the plastic waste generated is
+    recycled at its end of life: 46% as plastic through MR and 34% through CR, of
+    which 15% as plastic (with solvent-based recycling) and 19% as chemicals (Table
+    3 and p. 15). The pyrolysis oil of the model goes back to the steam cracker, so
+    both CR shares count for chemical recycling. Used as the shares of mechanical
+    and chemical recycling in the industrial circular push scenario.
     """
 
     name = "plastic_waste_saputra_lase"
@@ -54,10 +57,12 @@ class PlasticWasteSaputraLase(Dataset[pd.Series]):
         return None
 
     def _set_data(self) -> pd.Series:
+        # share of the plastic waste generated, S4 and S5, Table 3 and p. 15
         return pd.Series(
             {
-                "mechanical_recycling_plastic": 0.46,
-                "chemical_recycling_plastic": 0.19,
+                "mechanical_plastic_to_plastic": 0.46,
+                "chemical_plastic_to_plastic": 0.15,
+                "chemical_plastic_to_chemicals": 0.19,
             },
             name="recycling_share",
         )
@@ -67,6 +72,11 @@ class PlasticWasteSaputraLase(Dataset[pd.Series]):
     def get_recycling_share(self, technology: str) -> float:
         """
         Get the share of plastic waste treated by a recycling technology in the
-        improved scenario.
+        improved scenario: mechanical_recycling_plastic or chemical_recycling_plastic
+        (plastic-to-plastic and plastic-to-chemicals).
         """
-        return float(self.data[technology])
+        prefix = technology.removesuffix("_recycling_plastic")
+        shares = self.data[self.data.index.str.startswith(f"{prefix}_")]
+        if shares.empty:
+            raise ValueError(f"No recycling share for {technology}.")
+        return float(shares.sum())

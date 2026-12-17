@@ -33,6 +33,9 @@ from zen_europe.datasets.datasets.carrier.british_geological_survey import (
 from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
     ConcreteCompositionLi,  # demandreductioncircularity
 )
+from zen_europe.datasets.datasets.carrier.concrete_density_crista import (
+    ConcreteDensityCrista,  # demandreductioncircularity
+)
 from zen_europe.datasets.datasets.technology.cement_recycling_kulisch import (
     WATER_CEMENT_RATIO_DEMOLISHED_CONCRETE,  # demandreductioncircularity
     CementRecyclingKulisch,
@@ -72,6 +75,7 @@ class ClinkerData(DatasetCollection):
             "ecra_technology_papers": ECRATechnologyPapers(self.source_path),
             # demandreductioncircularity: datasets of the concrete chain
             "concrete_composition_li": (ConcreteCompositionLi(self.source_path)),
+            "concrete_density_crista": (ConcreteDensityCrista(self.source_path)),
             "cement_to_concrete_mpa": (CementToConcreteMPA(self.source_path)),
             "cement_recycling_kulisch": (CementRecyclingKulisch(self.source_path)),
             "cement_recycling_moreno_juez": (
@@ -364,6 +368,18 @@ class ClinkerData(DatasetCollection):
         )
         return attr
 
+    # demandreductioncircularity: new method, cement content of concrete
+    def _get_cement_per_concrete(self) -> float:
+        """
+        Get the cement content of concrete in t cement per t concrete: the cement
+        per m3 (Li 2003) divided by the density of concrete (Crista 2024).
+        """
+        li_dataset = cast(ConcreteCompositionLi, self.data["concrete_composition_li"])
+        crista_dataset = cast(
+            ConcreteDensityCrista, self.data["concrete_density_crista"]
+        )
+        return li_dataset.get_cement_content() / crista_dataset.get_concrete_density()
+
     # demandreductioncircularity: new method, final demand of concrete use
     def get_concrete_demand(self, element: Carrier) -> Attribute:
         """
@@ -374,16 +390,12 @@ class ClinkerData(DatasetCollection):
         (2400 kg/m3 concrete density, 330 kg/m3 cement content).
         """
         aidres_dataset = cast(Aidres, self.data["aidres"])
-        li_dataset = cast(
-            ConcreteCompositionLi,
-            self.data["concrete_composition_li"],
-        )
         # _calculate_clinker_demand gives clinker, so divide by the clinker ratio
         cement_demand = (
             self._calculate_clinker_demand(element)
             / aidres_dataset.get_CEM2_clinker_ratio()
         )
-        concrete_per_cement = li_dataset.get_concrete_per_cement()
+        concrete_per_cement = 1 / self._get_cement_per_concrete()
         data = cement_demand * concrete_per_cement
         source = SourceInformation(
             description=(
@@ -412,16 +424,17 @@ class ClinkerData(DatasetCollection):
         concrete production (MPA UK 2024).
         """
         attr = element.conversion_factor
-        li_dataset = cast(
-            ConcreteCompositionLi,
-            self.data["concrete_composition_li"],
+        crista_dataset = cast(
+            ConcreteDensityCrista, self.data["concrete_density_crista"]
         )
         mpa_dataset = cast(
             CementToConcreteMPA,
             self.data["cement_to_concrete_mpa"],
         )
-        cement = li_dataset.get_cement_per_concrete()
-        electricity = mpa_dataset.get_electricity_per_concrete()
+        cement = self._get_cement_per_concrete()
+        density = crista_dataset.get_concrete_density()
+        electricity_per_volume = mpa_dataset.get_electricity_per_volume()
+        electricity = electricity_per_volume / density
         attr.set_data(
             default_value=[
                 {"cement": {"default_value": cement, "unit": "tproduct/tproduct"}},
@@ -431,9 +444,11 @@ class ClinkerData(DatasetCollection):
                 description=(
                     f"Cement to concrete needs {cement:.4f} t of cement per t of "
                     "concrete (cement content of 330 kg/m3, Li 2003; concrete density "
-                    f"of 2400 kg/m3, Crista 2024) and {electricity * 1000:.5f} MWh of "
-                    "electricity per t of concrete (MPA UK 2024, sector EPD for "
-                    "ready-mixed concrete)."
+                    f"of 2400 kg/m3, Crista 2024) and {electricity * 1e6:.4f} kWh of "
+                    "electricity per t of concrete: "
+                    f"{electricity_per_volume * 1e6:.2f} kWh per m3 of ready-mixed "
+                    "concrete (MPA UK 2024, sector EPD) divided by the concrete "
+                    f"density of {density:.1f} t/m3 (Crista 2024)."
                 ),
                 metadata=self.metadata,
             ),
@@ -449,7 +464,6 @@ class ClinkerData(DatasetCollection):
         cement, and the concrete and concrete fines that hold one ton of unhydrated
         cement.
         """
-        li_dataset = cast(ConcreteCompositionLi, self.data["concrete_composition_li"])
         kulisch_dataset = cast(
             CementRecyclingKulisch, self.data["cement_recycling_kulisch"]
         )
@@ -457,7 +471,7 @@ class ClinkerData(DatasetCollection):
             CementRecyclingMorenoJuez,
             self.data["cement_recycling_moreno_juez"],
         )
-        cement = li_dataset.get_cement_per_concrete()
+        cement = self._get_cement_per_concrete()
         unhydrated = kulisch_dataset.get_residual_cement_per_cement()
         concrete = 1 / (cement * unhydrated)
         fines = concrete * moreno_juez_dataset.get_fines_per_concrete()

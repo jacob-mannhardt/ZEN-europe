@@ -20,6 +20,9 @@ class TramGuerrieri(Dataset[pd.Series]):
 
     name = "tram_guerrieri"
 
+    # Euro of the year of publication
+    MONEY_YEAR = 2019
+
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
 

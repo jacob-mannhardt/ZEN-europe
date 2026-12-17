@@ -24,8 +24,14 @@ from zen_europe.datasets.datasets.carrier.eurostat import Eurostat
 from zen_europe.datasets.datasets.carrier.plastic_use_growth_oecd import (
     PlasticUseGrowthOECD,  # demandreductioncircularity
 )
-from zen_europe.datasets.datasets.carrier.plastic_use_world_population_review import (
-    PlasticUseWorldPopulationReview,
+from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
+    PlasticWastePlasticsEurope,
+)
+from zen_europe.datasets.datasets.energy_system.worldbank_population import (
+    WorldBankPopulation,
+)
+from zen_europe.datasets.datasets.technology.plastics_recyclers_europe import (
+    EU27_PLUS_3,
 )
 from zen_europe.utils.constants import Constants
 
@@ -49,10 +55,11 @@ class OlefinDemand(DatasetCollection):
             "aidres": Aidres(self.source_path),
             "eurostat": Eurostat(source_path=self.source_path, settings=self.settings),
             # demandreductioncircularity: datasets of the plastics chain
-            "plastic_use_world_population_review": (
-                PlasticUseWorldPopulationReview(self.source_path)
+            "plastic_waste_plastics_europe": PlasticWastePlasticsEurope(
+                self.source_path
             ),
-            "plastic_use_growth_oecd": (PlasticUseGrowthOECD(self.source_path)),
+            "worldbank_population": WorldBankPopulation(self.source_path),
+            "plastic_use_growth_oecd": PlasticUseGrowthOECD(self.source_path),
         }
 
     def _calculate_olefin_demand(self, element: Carrier) -> pd.Series:
@@ -95,26 +102,19 @@ class OlefinDemand(DatasetCollection):
         """
         Get the final demand for plastic use.
 
-        Plastic consumption per country (World Population Review), doubling by
-        2060 (OECD Global Plastics Outlook).
+        The plastics conversion per country in 2022 (Plastics Europe), growing with
+        the plastics use of the EU27 in the Baseline of the OECD Global Plastics
+        Outlook.
         """
-        wpr_dataset = cast(
-            PlasticUseWorldPopulationReview,
-            self.data["plastic_use_world_population_review"],
-        )
-        oecd_dataset = cast(
-            PlasticUseGrowthOECD,
-            self.data["plastic_use_growth_oecd"],
-        )
-        nodes = list(element.model.config.system.set_nodes)
-        years = list(element.settings.time.years)
-        d = wpr_dataset.get_plastic_consumption(nodes)
-        yearly_variation = oecd_dataset.get_yearly_variation(years, years[0])
+        d, yearly_variation = self._get_plastic_use(element)
         source = SourceInformation(
             description=(
-                "Plastic use demand is the yearly plastic consumption per country "
-                "(World Population Review 2025), growing geometrically so that it "
-                "doubles by 2060 (OECD Global Plastics Outlook 2022)."
+                "Plastic use demand is the plastics conversion per country in 2022 "
+                "(Plastics Europe 2024, p. 48: the eight largest countries; the other "
+                "EU27+3 countries except Cyprus and Malta share the remaining 12.1 Mt "
+                "by population, World Bank), growing with the plastics use of the "
+                "EU27 in the Baseline of "
+                "the OECD Global Plastics Outlook (Figure 3.2) relative to 2022."
             ),
             metadata=self.metadata,
         )
@@ -124,6 +124,25 @@ class OlefinDemand(DatasetCollection):
             yearly_variations_df=yearly_variation,
             unit="tproduct/h",
         )
+
+    def _get_plastic_use(self, element: Carrier) -> tuple[pd.Series, pd.Series]:
+        """Plastic use per node in t/h in the data year of Plastics Europe, and its
+        growth per model year relative to the data year (OECD)."""
+        plastics_europe = cast(
+            PlasticWastePlasticsEurope, self.data["plastic_waste_plastics_europe"]
+        )
+        population = cast(WorldBankPopulation, self.data["worldbank_population"])
+        oecd = cast(PlasticUseGrowthOECD, self.data["plastic_use_growth_oecd"])
+        data_year = plastics_europe.DATA_YEAR
+        # the World Bank data has no Cyprus and Malta, which are no model nodes
+        countries = [c for c in EU27_PLUS_3 if c in population.data.index]
+        key = population.get_population(countries, [data_year])[data_year]
+        nodes = list(element.model.config.system.set_nodes)
+        d = plastics_europe.get_conversion(key).reindex(nodes).fillna(0.0)
+        d = d / Constants.HOURS_PER_YEAR  # t/a -> t/h
+        d.name = "demand"
+        growth = oecd.get_yearly_variation(list(element.settings.time.years), data_year)
+        return d, growth
 
         # demandreductioncircularity: new method, final demand of non-plastic olefins
 
@@ -136,19 +155,10 @@ class OlefinDemand(DatasetCollection):
         grows and olefin demand stays constant, the yearly variation differs
         per country.
         """
-        wpr_dataset = cast(
-            PlasticUseWorldPopulationReview,
-            self.data["plastic_use_world_population_review"],
-        )
-        oecd_dataset = cast(
-            PlasticUseGrowthOECD,
-            self.data["plastic_use_growth_oecd"],
-        )
         nodes = list(element.model.config.system.set_nodes)
         years = list(element.settings.time.years)
         olefin = self._calculate_olefin_demand(element).reindex(nodes).fillna(0.0)
-        plastic = wpr_dataset.get_plastic_consumption(nodes)
-        growth = oecd_dataset.get_yearly_variation(years, years[0])
+        plastic, growth = self._get_plastic_use(element)
 
         d = (olefin - plastic).clip(lower=0)
         d.name = "demand"
@@ -164,9 +174,8 @@ class OlefinDemand(DatasetCollection):
             description=(
                 "Non-plastic olefin demand is the olefin demand (naphtha demand "
                 "from Eurostat with Aidres conversion factors) minus the plastic "
-                "use demand (World Population Review, doubling by 2060 following "
-                "the OECD), per country and year and never below 0. Around 60% of "
-                "olefins are used for plastics (FGE Nexant 2024)."
+                "use demand (Plastics Europe, growing with the OECD Baseline), per "
+                "country and year and never below 0."
             ),
             metadata=self.metadata,
         )

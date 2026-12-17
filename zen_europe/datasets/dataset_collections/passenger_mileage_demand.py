@@ -14,6 +14,9 @@ from zen_creator import Attribute, Carrier, ConversionTechnology, DatasetCollect
 from zen_creator.utils.attribute import SourceInformation
 from zen_creator.utils.settings import Settings
 
+from zen_europe.datasets.dataset_collections.car_occupancy import (
+    CarOccupancy,  # demandreductioncircularity
+)
 from zen_europe.datasets.datasets.carrier.bfs_passenger_transport import (
     BFSPassengerTransport,
 )
@@ -23,9 +26,6 @@ from zen_europe.datasets.datasets.carrier.jrc_idees import JRCIDEES
 from zen_europe.datasets.datasets.carrier.ssb_road_traffic import SSBRoadTraffic
 from zen_europe.datasets.datasets.carrier.standard_load_profiles import (
     StandardLoadProfiles,
-)
-from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
-    CarOccupancyKBA,  # demandreductioncircularity
 )
 
 
@@ -38,7 +38,7 @@ class PassengerMileageDemand(DatasetCollection):
         self.settings = settings
         super().__init__(source_path=source_path)
 
-    def _get_data(self) -> Dict[str, Dataset[Any]]:
+    def _get_data(self) -> Dict[str, Dataset[Any] | DatasetCollection]:
         """Load all available data sources."""
 
         if self.source_path is None:
@@ -52,7 +52,7 @@ class PassengerMileageDemand(DatasetCollection):
             "ssb_road_traffic": SSBRoadTraffic(self.source_path),
             "standard_load_profiles": StandardLoadProfiles(self.source_path),
             # demandreductioncircularity: car occupancy, vehicle-km to passenger-km
-            "car_occupancy": CarOccupancyKBA(self.source_path),
+            "car_occupancy": CarOccupancy(self.settings, self.source_path),
         }
 
     def _get_hourly_demand(self, element: Carrier) -> pd.DataFrame:
@@ -116,8 +116,9 @@ class PassengerMileageDemand(DatasetCollection):
 
         The vehicle-km driven by passenger cars in the time series year: JRC-IDEES
         for the EU27, national statistics for the UK, CH and NO.
-        demandreductioncircularity: converted to passenger-km with the KBA car
-        occupancy.
+        demandreductioncircularity: converted to passenger-km with the car
+        occupancy of Germany (Statistical Pocketbook passenger-km over KBA
+        vehicle-km).
         """
         year = element.settings.time.time_series_year
         jrc_idees = cast(JRCIDEES, self.data["jrc_idees"])
@@ -134,7 +135,7 @@ class PassengerMileageDemand(DatasetCollection):
         )
         total_demand = total_demand.loc[element.model.config.system.set_nodes]
         # demandreductioncircularity: from vehicle-km to passenger-km
-        occupancy = cast(CarOccupancyKBA, self.data["car_occupancy"]).get_occupancy()
+        occupancy = cast(CarOccupancy, self.data["car_occupancy"]).get_occupancy()
         total_demand = total_demand * occupancy
         total_demand.index.name = "node"
         total_demand.name = "demand"

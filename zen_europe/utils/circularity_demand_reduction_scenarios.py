@@ -63,8 +63,9 @@ DEMAND_FACTORS: dict[str, dict[str, float]] = {
         CRISIS: 0.45,
     },
     "shipping": {
-        # less shipping during the lockdowns: -11%
-        CRISIS: 0.89,
+        # "the number of ships calls at EU ports declined by 10% in the 2020 compared
+        # to 2019" (EMSA 2022, COVID-19 - impact on shipping, p. 2)
+        CRISIS: 0.90,
     },
     "heat": {
         # thermostat setback, boiler tuning, shorter showers: -15%
@@ -86,7 +87,9 @@ EAF_ELECTRICITY_FACTOR = 0.85
 
 # demandreductioncircularity: efficiency improvements in the cement chain
 # (Material Economics 2019)
-# kiln energy -10%: fuel for cement and electricity of cement_kiln
+# kiln fuel -10%: "current cement kilns can become 10% more efficient relative to
+# today" by preheaters, precalciners and waste heat recovery (p. 174), so the fuel
+# for cement of cement_kiln and the waste heat it gives off
 CEMENT_KILN_ENERGY_FACTOR = 0.90
 # clinker-to-cement ratio from 0.70 to 0.50 (-28.6%): clinker of clinker_to_cement
 CLINKER_TO_CEMENT_CLINKER_FACTOR = 0.50 / 0.70

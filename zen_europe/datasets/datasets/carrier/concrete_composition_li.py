@@ -1,4 +1,4 @@
-# demandreductioncircularity: new dataset, concrete composition (Li 2003, Crista 2024)
+# demandreductioncircularity: new dataset, concrete composition (Li 2003)
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,9 +12,7 @@ class ConcreteCompositionLi(Dataset[pd.Series]):
     """
     Dataset class for the composition of standard concrete.
 
-    Li (2003) gives a cement content of about 330 kg per m3 of concrete. With
-    a concrete density of about 2400 kg/m3, one ton of cement gives about 7.3 t of
-    concrete, or 0.1375 t of cement per t of concrete.
+    Li (2003) gives a cement content of about 330 kg per m3 of concrete.
     """
 
     name = "concrete_composition_li"
@@ -36,28 +34,11 @@ class ConcreteCompositionLi(Dataset[pd.Series]):
         return None
 
     def _set_data(self) -> pd.Series:
-        return pd.Series(
-            {
-                # kg cement per m3 concrete (Li 2003)
-                "cement_content": 330.0,
-                # kg concrete per m3 concrete (Crista 2024, "The Effectiveness of
-                # Styrofoam Mixtures in Lightweight Concrete Walls", Journal of
-                # Electrical Systems 20(4s), https://doi.org/10.52783/jes.2805
-                "concrete_density": 2400.0,
-            },
-            name="concrete_composition",
-        )
+        # kg cement per m3 concrete
+        return pd.Series({"cement_content": 330.0}, name="concrete_composition")
 
     # -------- methods ------------------------
 
-    def get_concrete_per_cement(self) -> float:
-        """
-        Get the concrete produced per ton of cement, in t concrete per t cement.
-        """
-        return float(self.data["concrete_density"] / self.data["cement_content"])
-
-    def get_cement_per_concrete(self) -> float:
-        """
-        Get the cement needed per ton of concrete, in t cement per t concrete.
-        """
-        return float(self.data["cement_content"] / self.data["concrete_density"])
+    def get_cement_content(self) -> float:
+        """Get the cement content of concrete in t cement per m3 concrete."""
+        return float(self.data["cement_content"]) / 1000

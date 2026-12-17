@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.car_occupancy import (
+    CarOccupancy,  # demandreductioncircularity
+)
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
@@ -10,9 +13,6 @@ from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
 )
 from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
-)
-from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
-    CarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.passenger_cars_cox import PassengerCarsCox
 
@@ -90,7 +90,7 @@ class BEV(ConversionTechnology):
         passenger_cars = PassengerCarsCox(source_path=self.source_path)
         attr = passenger_cars.get_conversion_factor(element=self)
         # demandreductioncircularity: per passenger-km
-        occupancy = CarOccupancyKBA(self.source_path)
+        occupancy = CarOccupancy(self.settings, self.source_path)
         attr = occupancy.convert_to_pkm(attr)
         # demandreductioncircularity: efficiency improvements scenario, powertrain
         # efficiency
@@ -114,7 +114,7 @@ class BEV(ConversionTechnology):
         passenger_cars = PassengerCarsCox(source_path=self.source_path)
         attr = passenger_cars.get_opex_specific_variable(element=self)
         # demandreductioncircularity: per passenger-km
-        occupancy = CarOccupancyKBA(self.source_path)
+        occupancy = CarOccupancy(self.settings, self.source_path)
         return occupancy.convert_to_pkm(attr)
 
     def _set_capex_specific_conversion(self) -> Attribute:

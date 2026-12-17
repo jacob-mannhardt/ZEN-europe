@@ -4,7 +4,7 @@ import logging
 import zipfile
 from functools import cached_property
 from io import BytesIO
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -133,6 +133,48 @@ _JRC_IDEES_THERMAL_ROWS = {
 # section of the road transport activity sheet (TrRoad_act) whose "Passenger cars"
 # row is the vehicle-km driven by passenger cars (million km)
 _JRC_IDEES_VEHICLE_KM_HEADER = "Vehicle-km driven (mio km)"
+# public transport indicators of the transport workbook: the sheet, the header row
+# of the section and the rows below it that lead to the value of each technology
+_BUS = "Motor coaches, buses and trolley buses"
+_TRAM = "Metro and tram, urban light rail"
+_TRAIN = "Conventional passenger trains"
+_LOAD_FACTOR = "Passenger transport (p/movement)"
+_ENERGY_PER_PKM = "Passenger transport (kgoe / kpkm)"
+_JRC_IDEES_PUBLIC_TRANSPORT_ROWS: dict[str, dict[str, tuple[str, str, list[str]]]] = {
+    # passengers per vehicle
+    "load_factor": {
+        "bus_ICE_diesel": ("TrRoad_act", _LOAD_FACTOR, [_BUS]),
+        "bus_BEV": ("TrRoad_act", _LOAD_FACTOR, [_BUS]),
+        "tram_metro": ("TrRail_act", _LOAD_FACTOR, [_TRAM]),
+        "train": ("TrRail_act", _LOAD_FACTOR, [_TRAIN]),
+    },
+    # vehicle-km per vehicle and year
+    "vehicle_km_per_vehicle": {
+        "bus_ICE_diesel": (
+            "TrRoad_act",
+            "Vehicle-km driven per vehicle annum (km/vehicle)",
+            [_BUS],
+        ),
+        "bus_BEV": (
+            "TrRoad_act",
+            "Vehicle-km driven per vehicle annum (km/vehicle)",
+            [_BUS],
+        ),
+        "tram_metro": (
+            "TrRail_act",
+            "Vehicle-km per vehicle annum (km/vehicle)",
+            [_TRAM],
+        ),
+        "train": ("TrRail_act", "Vehicle-km per vehicle annum (km/vehicle)", [_TRAIN]),
+    },
+    # final energy per passenger-km, kgoe per 1,000 pkm
+    "energy_per_pkm": {
+        "bus_ICE_diesel": ("TrRoad_ene", _ENERGY_PER_PKM, [_BUS, "Diesel oil engine"]),
+        "bus_BEV": ("TrRoad_ene", _ENERGY_PER_PKM, [_BUS, "Battery electric vehicles"]),
+        "tram_metro": ("TrRail_ene", _ENERGY_PER_PKM, [_TRAM]),
+        "train": ("TrRail_ene", _ENERGY_PER_PKM, [_TRAIN, "Electric"]),
+    },
+}
 _JRC_IDEES_THERMAL_CARRIERS = {
     "Solids",
     "Refinery gas",
@@ -422,6 +464,62 @@ class JRCIDEES(Dataset[pd.DataFrame]):
         row = labels.index("Passenger cars", labels.index(_JRC_IDEES_VEHICLE_KM_HEADER))
         return sheet.iloc[row].astype(float)
 
+    @cached_property
+    def _public_transport(self) -> pd.DataFrame:
+        """Public transport indicators of the EU27 per technology and year (see
+        _JRC_IDEES_PUBLIC_TRANSPORT_ROWS), querying and caching them on first use
+        under ``source_path/02-carrier/transport/jrc_idees/``."""
+        if self.source_path is None:
+            raise ValueError("source_path must be set to cache JRC-IDEES data.")
+        cache_path = (
+            self.source_path
+            / "02-carrier"
+            / "transport"
+            / "jrc_idees"
+            / "public_transport.feather"
+        )
+        if cache_path.exists() and not get_active_cache_settings().overwrite_jrc_idees:
+            logger.info("Loading cached JRC-IDEES public transport data")
+            data = pd.read_feather(cache_path).set_index(["indicator", "technology"])
+            data.columns = data.columns.astype(int)
+            return data
+
+        logger.info("Downloading JRC-IDEES EU27 transport data...")
+        zip_url = f"{_JRC_IDEES_BASE_URL}JRC-IDEES-2023_{IDEES_EU}.zip"
+        response = requests.get(zip_url)
+        response.raise_for_status()
+        with zipfile.ZipFile(BytesIO(response.content)) as archive:
+            with archive.open(f"JRC-IDEES-2023_Transport_{IDEES_EU}.xlsx") as file:
+                sheets = pd.read_excel(
+                    file,
+                    sheet_name=["TrRoad_act", "TrRoad_ene", "TrRail_act", "TrRail_ene"],
+                    header=None,
+                )
+        data = self._extract_public_transport(sheets)
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        reset = data.reset_index()
+        reset.columns = reset.columns.astype(str)
+        reset.to_feather(cache_path)
+        return data
+
+    @classmethod
+    def _extract_public_transport(cls, sheets: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        """Extract the public transport indicators from the sheets of a transport
+        workbook: for each, the first row with the label path below the header."""
+        years = {name: cls._extract_years(sheet) for name, sheet in sheets.items()}
+        rows = {}
+        for indicator, technologies in _JRC_IDEES_PUBLIC_TRANSPORT_ROWS.items():
+            for technology, (sheet_name, header, path) in technologies.items():
+                sheet = years[sheet_name]
+                labels = [str(label).strip() for label in sheet.index]
+                row = labels.index(header)
+                for label in path:
+                    row = labels.index(label, row + 1)
+                rows[(indicator, technology)] = sheet.iloc[row].astype(float)
+        data = pd.DataFrame(rows).T
+        data.index.names = ["indicator", "technology"]
+        return data
+
     @staticmethod
     def _extract_years(sheet: pd.DataFrame) -> pd.DataFrame:
         """Return the first block of year columns, with the row labels as index."""
@@ -491,6 +589,30 @@ class JRCIDEES(Dataset[pd.DataFrame]):
     def get_passenger_car_vehicle_km(self, year: int) -> pd.Series:
         """Vehicle-km driven by passenger cars (million km) per EU27 country."""
         return self._passenger_car_vehicle_km[year]
+
+    def get_public_transport_load_factor(self, technology: str, year: int) -> float:
+        """Average passengers per vehicle of buses (all coaches, buses and trolley
+        buses), metros and trams, or conventional passenger trains in the EU27."""
+        return self._public_transport_value("load_factor", technology, year)
+
+    def get_public_transport_vehicle_km(self, technology: str, year: int) -> float:
+        """Vehicle-km per vehicle and year of a public transport technology in the
+        EU27."""
+        return self._public_transport_value("vehicle_km_per_vehicle", technology, year)
+
+    def get_public_transport_energy_per_pkm(self, technology: str, year: int) -> float:
+        """Final energy per passenger-km in GWh/pkm of diesel or battery electric
+        buses, metros and trams, or electric conventional passenger trains in the
+        EU27 (from kgoe per 1,000 pkm)."""
+        kgoe_per_kpkm = self._public_transport_value("energy_per_pkm", technology, year)
+        return kgoe_per_kpkm * 1e-6 * Constants.GWH_PER_KTOE / 1e3
+
+    def _public_transport_value(
+        self, indicator: str, technology: str, year: int
+    ) -> float:
+        """One public transport indicator of a technology in a year."""
+        value = self._public_transport.loc[(indicator, technology), year]
+        return float(cast(float, value))
 
     def get_industry_thermal_final_energy(self, sector: str, year: int) -> pd.DataFrame:
         """

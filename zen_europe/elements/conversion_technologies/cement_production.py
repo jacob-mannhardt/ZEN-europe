@@ -118,7 +118,6 @@ class CementProduction(ConversionTechnology):
                         attr.default_value,
                         {
                             "cement_fuel": CEMENT_KILN_ENERGY_FACTOR,
-                            "electricity": CEMENT_KILN_ENERGY_FACTOR,
                             "recoverable_waste_heat": CEMENT_KILN_ENERGY_FACTOR,
                         },
                     ),

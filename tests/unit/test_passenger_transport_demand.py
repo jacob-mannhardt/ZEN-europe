@@ -126,3 +126,16 @@ def test_consumer_demand_reduction_cuts_the_car_demand(
     assert (pkm["train_mileage"] > 0.9 * reference["train_mileage"]).iloc[1:].all()
     total = pkm.sum(axis=1)
     assert total.to_numpy() == pytest.approx(total.iloc[0])
+
+
+def test_car_demand_factor_weights_urban_by_the_mid_share(
+    carriers: dict[str, Carrier],
+) -> None:
+    """In compact cities only urban transport falls (x0.89); the cars count 75%
+    urban, the car mileage on trips below 100 km in MiD 2017."""
+    car = carriers[PASSENGER_MODES[0]]
+    demand = PassengerTransportDemand(
+        settings=car.settings, source_path=car.model.source_path
+    )
+    factor = demand._get_demand_factor(PASSENGER_MODES[0], COMPACT_CITIES)
+    assert factor == pytest.approx(0.75 * 0.89 + 0.25)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 from zen_creator.datasets.datasets.dataset import Dataset
@@ -10,18 +11,21 @@ from zen_creator.datasets.datasets.metadata import MetaData
 
 class BusSistig(Dataset[pd.DataFrame]):
     """
-    Dataset class for the costs of public buses from Sistig et al. (2025).
+    Dataset class for the costs of articulated public buses from Sistig et al.
+    (2025), Methods section and Table 2.
 
-    Purchase cost per bus, fixed opex per unit of capacity and variable opex
-    per vehicle kilometre (excluding energy), for diesel and battery electric
-    buses. The variable opex is converted to Euro/pkm with the average bus
-    occupancy.
-
-    Same source used for the fixed opex of trams and trains and for the variable opex of
-    trams.
+    The base vehicle price is 350,000 Euro for diesel buses and 500,000 Euro for
+    electric buses; the total price of an electric bus adds its battery at 350
+    Euro/kWh. All electric bus concepts carry 600 kWh installed (Table 2). Vehicle
+    maintenance costs 0.50 Euro/km for both. The paper gives no money year; the
+    costs are taken in Euro of 2024, the year the paper was submitted (received
+    13 July 2024).
     """
 
     name = "bus_sistig"
+    # Euro of the cost data: not stated in the paper, taken as the year the paper was
+    # submitted
+    MONEY_YEAR = 2024
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -42,44 +46,28 @@ class BusSistig(Dataset[pd.DataFrame]):
     def _set_data(self) -> pd.DataFrame:
         return pd.DataFrame(
             {
-                # purchase cost per vehicle, Euro (2019 values, thesis Table B.1)
-                "purchase_cost": {"bus_ICE_diesel": 350000.0, "bus_BEV": 500000.0},
-                # variable opex excluding energy, Euro per vehicle km
-                # (thesis code: 0.00167 and 0.00208 Euro/pkm at 24 passengers)
-                "opex_variable_per_vkm": {
-                    "bus_ICE_diesel": 0.00167 * 24,
-                    "bus_BEV": 0.00208 * 24,
-                    "tram_metro": None,
-                    "train": None,
-                },
-                # variable opex excluding energy, Euro per passenger km, as used
-                # in the thesis for trams (Table 3.2; marked as a temporary
-                # assumption in the thesis code)
-                "opex_variable_per_pkm": {"tram_metro": 0.020},
-                # fixed opex, Euro per (pkm/h) and year (thesis Table 3.2)
-                "opex_fixed": {
-                    "bus_ICE_diesel": 0.020,
-                    "bus_BEV": 0.020,
-                    "tram_metro": 0.020,
-                    "train": 0.020,
-                },
+                # base vehicle price, Euro
+                "base_price": {"bus_ICE_diesel": 350000.0, "bus_BEV": 500000.0},
+                # installed battery, kWh (Table 2)
+                "battery_installed": {"bus_ICE_diesel": 0.0, "bus_BEV": 600.0},
+                # battery cost, Euro/kWh
+                "battery_cost": {"bus_ICE_diesel": 0.0, "bus_BEV": 350.0},
+                # vehicle maintenance, Euro per vehicle-km
+                "maintenance": {"bus_ICE_diesel": 0.50, "bus_BEV": 0.50},
             }
         )
 
     # -------- methods ------------------------
 
     def get_purchase_cost(self, technology: str) -> float:
-        """Get the purchase cost of one bus in Euro."""
-        return float(self.data["purchase_cost"][technology])
+        """Get the total purchase cost of one bus in Euro: the base vehicle price
+        and, for electric buses, the battery."""
+        row = self.data.loc[technology]
+        return float(
+            cast(float, row["base_price"])
+            + cast(float, row["battery_installed"]) * cast(float, row["battery_cost"])
+        )
 
-    def get_opex_variable_per_vkm(self, technology: str) -> float:
-        """Get the variable opex of a bus in Euro per vehicle kilometre."""
-        return float(self.data["opex_variable_per_vkm"][technology])
-
-    def get_opex_variable_per_pkm(self, technology: str) -> float:
-        """Get the variable opex in Euro per passenger kilometre (trams)."""
-        return float(self.data["opex_variable_per_pkm"][technology])
-
-    def get_opex_fixed(self, technology: str) -> float:
-        """Get the fixed opex in Euro per (pkm/h) and year."""
-        return float(self.data["opex_fixed"][technology])
+    def get_maintenance_per_vkm(self, technology: str) -> float:
+        """Get the vehicle maintenance cost of a bus in Euro per vehicle-km."""
+        return float(cast(float, self.data.loc[technology, "maintenance"]))

@@ -58,11 +58,11 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
 
     def _set_input_carrier(self) -> Attribute:
         """
-        Sets the input carriers to plastic waste and electricity.
+        Sets the input carriers to plastic waste, electricity and industrial heat.
         """
         return Attribute(
             name="input_carrier",
-            default_value=["plastic_waste", "electricity"],
+            default_value=["plastic_waste", "electricity", "heat_industry_0_100"],
             element=self,
         )
 
@@ -103,27 +103,51 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """
-        Sets the specific capex of mechanical recycling.
-
+        Sets the specific capex of mechanical recycling (MSc thesis value, see
+        _cost_assumption).
         """
-        larrain = MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
-        return larrain.get_capex_specific_conversion(self)
+        return self.capex_specific_conversion.set_data(
+            default_value=3760000.0,
+            unit="Euro/(tproduct/h)",
+            source=self._cost_assumption("Specific capex"),
+        )
 
     def _set_opex_specific_fixed(self) -> Attribute:
         """
-        Sets the specific fixed opex of mechanical recycling.
-
+        Sets the specific fixed opex of mechanical recycling (MSc thesis value, see
+        _cost_assumption).
         """
-        larrain = MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
-        return larrain.get_opex_specific_fixed(self)
+        return self.opex_specific_fixed.set_data(
+            default_value=1610000.0,
+            unit="Euro/(tproduct/h)",
+            source=self._cost_assumption("Specific fixed opex"),
+        )
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
-        Sets the specific variable opex of mechanical recycling.
-
+        Sets the specific variable opex of mechanical recycling (MSc thesis value,
+        see _cost_assumption).
         """
-        larrain = MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
-        return larrain.get_opex_specific_variable(self)
+        return self.opex_specific_variable.set_data(
+            default_value=47.77,
+            unit="Euro/tproduct",
+            source=self._cost_assumption("Specific variable opex"),
+        )
+
+    @staticmethod
+    def _cost_assumption(what: str) -> AssumptionInformation:
+        """The costs come from the MSc thesis of U. Bhagole (Table 3.3, 2021 Euro),
+        which attributes them to Larrain et al. (2021). The paper shows the costs
+        only in charts (Fig. 5 and Fig. S.4), so the values could not be verified."""
+        return AssumptionInformation(
+            description=(
+                f"{what} of mechanical plastic recycling from the MSc thesis of U. "
+                "Bhagole (Table 3.3, given in 2021 Euro), attributed there to Larrain "
+                "et al. (2021). The paper shows the costs only in charts (Fig. 5, "
+                "Fig. S.4), so the value is not verified and kept as in the thesis, "
+                "without conversion to the price year."
+            )
+        )
 
     def _set_capacity_existing(self) -> Attribute:
         """
@@ -197,10 +221,9 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
             SourceInformation(
                 description=(
                     "Industrial circular push: mechanical recycling treats at most "
-                    f"{push_share:.0%} of the post-consumer plastic waste, the share "
-                    "of the improved scenario (in line with the JRC improved "
-                    "scenario), as not all plastic waste can be recycled "
-                    "mechanically."
+                    f"{push_share:.0%} of the plastic waste, the share of mechanical "
+                    "recycling in the scenarios with improved mechanical and "
+                    "complementary chemical recycling of Saputra Lase et al. (2023)."
                 ),
                 metadata=improved.metadata,
             )

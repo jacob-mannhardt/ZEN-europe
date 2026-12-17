@@ -111,6 +111,7 @@ CACHE_PROVIDERS = (
             "02-carrier/heat/jrc_idees/useful_thermal_energy_service.feather",
             "02-carrier/industry/jrc_idees/industry_*.feather",
             "02-carrier/transport/jrc_idees/passenger_car_vehicle_km.feather",
+            "02-carrier/transport/jrc_idees/public_transport.feather",
         ),
     ),
     CacheProvider(

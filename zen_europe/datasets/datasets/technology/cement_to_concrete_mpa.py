@@ -12,8 +12,9 @@ class CementToConcreteMPA(Dataset[pd.Series]):
     """
     Dataset class for the electricity use of ready-mixed concrete production.
 
-    The sector EPD of the Mineral Products Association gives about 0.00131 MWh
-    of electricity per ton of ready-mixed concrete.
+    The sector EPD of the Mineral Products Association gives 3.15 kWh of
+    electricity per m3 of ready-mixed concrete (2.43 kWh renewable and 0.72 kWh
+    nuclear, including transmission and distribution losses).
     """
 
     name = "cement_to_concrete_mpa"
@@ -41,16 +42,16 @@ class CementToConcreteMPA(Dataset[pd.Series]):
         return None
 
     def _set_data(self) -> pd.Series:
+        # kWh electricity per m3 concrete
         return pd.Series(
-            # MWh electricity per t concrete
-            {"electricity": 0.00131},
-            name="conversion_factor",
+            {"electricity_renewable": 2.43, "electricity_nuclear": 0.72},
+            name="electricity",
         )
 
     # -------- methods ------------------------
 
-    def get_electricity_per_concrete(self) -> float:
+    def get_electricity_per_volume(self) -> float:
         """
-        Get the electricity use of concrete production, in GWh per t concrete.
+        Get the electricity use of concrete production, in GWh per m3 concrete.
         """
-        return float(self.data["electricity"]) / 1000
+        return float(self.data.sum()) / 1e6

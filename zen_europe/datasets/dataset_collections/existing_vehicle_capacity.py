@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, cast
 
+from zen_europe.datasets.dataset_collections.car_occupancy import (
+    CarOccupancy,  # demandreductioncircularity
+)
 from zen_europe.datasets.dataset_collections.passenger_mileage_demand import (
     PassengerMileageDemand,
 )
@@ -17,9 +20,6 @@ from zen_europe.datasets.dataset_collections.truck_mileage_demand import (
 from zen_europe.datasets.datasets.carrier.eurostat import Eurostat
 from zen_europe.datasets.datasets.carrier.statistical_pocketbook_transport import (
     StatisticalPocketbookTransport,  # demandreductioncircularity
-)
-from zen_europe.datasets.datasets.technology.car_occupancy_kba import (
-    CarOccupancyKBA,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.technology.passenger_cars_cox import PassengerCarsCox
 from zen_europe.datasets.datasets.technology.truck_technologies_icct import (
@@ -121,7 +121,7 @@ class ExistingVehicleCapacity(DatasetCollection):
             "statistical_pocketbook_transport": StatisticalPocketbookTransport(
                 self.settings, self.source_path
             ),
-            "car_occupancy": CarOccupancyKBA(self.source_path),
+            "car_occupancy": CarOccupancy(self.settings, self.source_path),
             "public_transport": PublicTransportVehicles(self.source_path),
             "passenger_transport_demand": PassengerTransportDemand(
                 self.settings, self.source_path
@@ -582,7 +582,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         scaling = self._get_capacity_scaling(element).dropna()
         # demandreductioncircularity: per passenger-km per hour instead of per
         # vehicle-km per hour
-        occupancy = cast(CarOccupancyKBA, self.data["car_occupancy"]).get_occupancy()
+        occupancy = cast(CarOccupancy, self.data["car_occupancy"]).get_occupancy()
         capex = cars.get_cost(element, "capex")
 
         df: pd.DataFrame | pd.Series | None

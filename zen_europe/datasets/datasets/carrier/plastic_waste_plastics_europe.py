@@ -49,20 +49,36 @@ TREATMENT_SHARES = pd.DataFrame.from_dict(
     columns=["recycling", "energy_recovery", "landfill"],
 ).rename_axis("node")
 
+# plastics conversion per country in 2022 in Mt, including recyclates, p. 48; the
+# "other EU27+3 countries" share the rest
+CONVERSION_BY_COUNTRY = {
+    "DE": 12.7,
+    "IT": 7.6,
+    "FR": 5.0,
+    "ES": 4.4,
+    "PL": 3.9,
+    "UK": 3.7,
+    "BE": 2.4,
+    "NL": 2.3,
+}
+CONVERSION_OTHER_COUNTRIES = 12.1
+
 
 class PlasticWastePlasticsEurope(Dataset[pd.Series]):
     """
-    Dataset class for the post-consumer plastic waste and its treatment today
-    (Plastics Europe, 2022 data).
+    Dataset class for the plastics conversion, the post-consumer plastic waste and
+    its treatment today (Plastics Europe, 2022 data).
 
-    In 2022, 32.3 Mt of post-consumer plastic waste were collected in the EU27+3,
+    In 2022, 54.1 Mt of plastics were converted in the EU27+3 (p. 62), 12.7 Mt of
+    them in Germany (p. 48). 32.3 Mt of post-consumer plastic waste were collected,
     of which 26.9% (8.7 Mt) were recycled, 49.6% recovered as energy and 23.5%
     landfilled (p. 20-22); the shares per country are on p. 76. Chemical recycling
-    played a negligible role. The ratio of waste to plastics demand is the basis
-    for the 0.67 t of waste per t of plastic use.
+    played a negligible role.
     """
 
     name = "plastic_waste_plastics_europe"
+    # year of the data
+    DATA_YEAR = 2022
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -92,8 +108,6 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
                 "converted_demand": 54.1,
                 # Mt circular plastics in converted demand (13.5%), p. 18
                 "circular_plastics": 7.3,
-                # t plastic waste per t plastic use, as used in the thesis
-                "waste_per_plastic_use": 0.67,
             },
             name="plastic_waste",
         )
@@ -113,15 +127,31 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
             raise ValueError(f"No plastic waste treatment shares for {missing}.")
         return TREATMENT_SHARES.loc[nodes, treatment]
 
+    def get_conversion(self, other_countries_key: pd.Series) -> pd.Series:
+        """
+        Get the plastics conversion per country in 2022, in t per year.
+
+        The report gives the eight largest countries (p. 48); the other EU27+3
+        countries share the rest in proportion to `other_countries_key`.
+
+        Args:
+            other_countries_key: Weight of each of the other countries, indexed by
+                node, e.g. their population.
+        """
+        named = pd.Series(CONVERSION_BY_COUNTRY)
+        others = other_countries_key.drop(named.index, errors="ignore")
+        others = others / others.sum() * CONVERSION_OTHER_COUNTRIES
+        conversion = pd.concat([named, others]) * 1e6  # Mt -> t
+        conversion.index.name = "node"
+        conversion.name = "plastics_conversion"
+        return conversion
+
     def get_waste_per_plastic_use(self) -> float:
         """
-        Get the plastic waste generated per ton of plastic use, in t/t.
-
-        Post-consumer waste (32.3 Mt) relative to converted plastics demand gives
-        0.60 (total demand, 54.1 Mt) to 0.69 (virgin demand, 54.1 - 7.3 Mt). The
-        thesis uses 0.67, within this range.
+        Get the post-consumer plastic waste per ton of plastic use, in t/t: the
+        waste collected (32.3 Mt) over the plastics converted (54.1 Mt) in 2022.
         """
-        return float(self.data["waste_per_plastic_use"])
+        return float(self.data["waste_collected"] / self.data["converted_demand"])
 
     def get_conversion_factor_overproduction_use_plastic(
         self, element: ConversionTechnology
@@ -131,10 +161,6 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
         plastic per ton of plastic use, and the plastic waste generated.
         """
         waste = self.get_waste_per_plastic_use()
-        low = self.data["waste_collected"] / self.data["converted_demand"]
-        high = self.data["waste_collected"] / (
-            self.data["converted_demand"] - self.data["circular_plastics"]
-        )
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
@@ -150,13 +176,12 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
                 description=(
                     "Dummy technology that splits plastic into plastic use and "
                     "plastic waste. One ton of plastic gives one ton of plastic use "
-                    f"(assumption) and {waste} t of plastic waste. Basis: EU27+3 2022 "
-                    "post-consumer plastic waste (32.3 Mt) relative to converted "
-                    f"plastics demand (about 54.1 Mt, of which 7.3 Mt circular) gives "
-                    f"{low:.2f} (total demand) to {high:.2f} (virgin demand); the MSc "
-                    "thesis of U. Bhagole uses 0.67, within this range. The rest of "
-                    "the plastic stays in use (long-lived products), is exported in "
-                    "used goods or ends in waste streams that are not identified."
+                    f"(assumption) and {waste:.3f} t of plastic waste: the "
+                    "post-consumer plastic waste collected in the EU27+3 in 2022 "
+                    "(32.3 Mt, p. 20) over the plastics converted (54.1 Mt, p. 62). "
+                    "The rest of the plastic stays in use (long-lived products), is "
+                    "exported in used goods or ends in waste streams that are not "
+                    "collected."
                 ),
                 metadata=self.metadata,
             ),

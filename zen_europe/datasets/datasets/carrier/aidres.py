@@ -292,16 +292,14 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         Get the conversion factor of polymerisation (olefin to plastic).
 
         Electricity and heat follow the Aidres reference route for polyethylene
-        (Table 34, (NG) PE-REF): 0.518 GJ electricity (thesis Table 3.3, within the
-        Aidres PE range 0.49-0.52 GJ/t) and 0.29 GJ natural gas. The natural gas
-        raises low-pressure steam, modelled as heat at 150-200 °C. One ton of olefin
-        per ton of plastic is an assumption.
+        (Table 34, (NG) PE-REF): 0.49 GJ electricity and 0.29 GJ natural gas per t of
+        polyethylene. The natural gas raises low-pressure steam, modelled as heat at
+        150-200 °C. One ton of olefin per ton of plastic is an assumption.
 
         Returns:
             Attribute: The conversion factor of polymerisation.
         """
-        # GWh/t, = 0.144 MWh/t (thesis Table 3.3, AIDRES PE range 0.49-0.52 GJ/t)
-        electricity = 0.518 / (Constants.GJ_PER_MWH * 1000)
+        electricity = 0.49 / (Constants.GJ_PER_MWH * 1000)  # GWh/t, Table 34
         heat = 0.29 / (Constants.GJ_PER_MWH * 1000)  # GWh/t, Table 34 (natural gas)
         attr = element.conversion_factor
         attr.set_data(
@@ -317,7 +315,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             ],
             source=SourceInformation(
                 description=(
-                    "Polymerisation needs 0.518 GJ of electricity and 0.29 GJ of "
+                    "Polymerisation needs 0.49 GJ of electricity and 0.29 GJ of "
                     "natural gas per t of plastic, from the Aidres reference route "
                     "for polyethylene (Table 34, PE-REF), and one t of olefin per t "
                     "of plastic. The natural gas raises low-pressure steam for "
@@ -338,17 +336,17 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         """
         Get the specific capex of polymerisation from the Aidres dataset.
 
-        Polyethylene plant of 118.44 MEuro (Table 30, money year 2007) that
-        produces 25 t PE/h, inflated to the price year with the ECB inflation
-        rate. The capex is taken per t of plastic output, the unit of the
-        polymerisation capacity (Aidres gives the plant size also as 34,247 kg/h
-        olefin-equivalent, which does not fit the 1:1 olefin-to-plastic factor).
+        Table 30 gives the cost of the polyethylene plant, 118.44 MEuro (money year
+        2007), for its reference size of 34,247 kg PE/h. The capex is taken per t of
+        plastic output at that size and inflated to the price year with the ECB
+        inflation rate. (The process model in the text of Aidres is designed for 25 t
+        PE/h; the cost belongs to the size of Table 30.)
 
         Returns:
             Attribute: The specific capex in Euro/(t plastic/h).
         """
         capex_total = 118.44 * 1e6  # Euro, Table 30, polyethylene
-        capacity = 25000  # kg PE/h (plant output), Table 30
+        capacity = 34247  # kg PE/h, reference size of the cost, Table 30
         money_year = 2007
         capex_specific_value = capex_total / capacity * 1000  # Euro/(t/h)
         inflation = ECBInflation(source_path=self.source_path).get_inflation_rate(
@@ -363,8 +361,8 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
                 description=(
                     "The specific capex of polymerisation is the Aidres "
                     "polyethylene plant (118.44 MEuro, money year 2007) per t of "
-                    "plastic output (25 t PE/h), inflated to the price year "
-                    "(Aidres et al. 2023)."
+                    "plastic output at its reference size (34,247 kg PE/h, Table "
+                    "30), inflated to the price year (Aidres et al. 2023)."
                 ),
                 metadata=self.metadata,
             ),

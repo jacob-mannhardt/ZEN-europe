@@ -89,13 +89,14 @@ def test_recycling_caps_and_landfill_leave_waste_for_incineration(
 
 @pytest.mark.parametrize(
     ("element_cls", "push_share"),
-    [(MechanicalRecyclingPlastic, 0.46), (ChemicalRecyclingPlastic, 0.19)],
+    [(MechanicalRecyclingPlastic, 0.46), (ChemicalRecyclingPlastic, 0.34)],
 )
 def test_push_caps_recycling_at_the_improved_scenario(
     model: Model, element_cls: type[ConversionTechnology], push_share: float
 ) -> None:
-    """Industrial circular push: 46% mechanical and 19% chemical recycling
-    (Saputra Lase et al. 2023), not all of the plastic waste."""
+    """Industrial circular push: 46% mechanical and 34% chemical recycling
+    (15% plastic-to-plastic and 19% plastic-to-chemicals, Saputra Lase et al.
+    2023), not all of the plastic waste."""
     model.settings = Settings.model_validate(
         {"scenario": {"industrial_circular_push": True}}
     )

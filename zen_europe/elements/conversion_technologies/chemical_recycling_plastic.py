@@ -186,9 +186,10 @@ class ChemicalRecyclingPlastic(ConversionTechnology):
             SourceInformation(
                 description=(
                     "Industrial circular push: chemical recycling treats at most "
-                    f"{push_share:.0%} of the post-consumer plastic waste, the share "
-                    "of the improved scenario (in line with the JRC improved "
-                    "scenario), as pyrolysis needs polyolefin-rich waste."
+                    f"{push_share:.0%} of the plastic waste, the share of chemical "
+                    "recycling (plastic-to-plastic and plastic-to-chemicals) in the "
+                    "scenarios with improved mechanical and complementary chemical "
+                    "recycling of Saputra Lase et al. (2023)."
                 ),
                 metadata=improved.metadata,
             )
