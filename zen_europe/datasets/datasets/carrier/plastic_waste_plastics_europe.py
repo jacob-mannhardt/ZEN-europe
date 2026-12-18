@@ -7,7 +7,7 @@ import pandas as pd
 from zen_creator import SourceInformation
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
-from zen_creator.elements import ConversionTechnology
+from zen_creator.elements import ConversionTechnology, Element
 from zen_creator.utils.attribute import Attribute
 
 # treatment of the post-consumer plastic waste per country in 2022: shares of
@@ -114,9 +114,7 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
 
     # -------- methods ------------------------
 
-    def get_treatment_share(
-        self, treatment: str, element: ConversionTechnology
-    ) -> pd.Series:
+    def get_treatment_share(self, treatment: str, element: Element) -> pd.Series:
         """
         Get the share of the post-consumer plastic waste per node of the model that
         is treated by `treatment` (recycling, energy_recovery or landfill) in 2022.

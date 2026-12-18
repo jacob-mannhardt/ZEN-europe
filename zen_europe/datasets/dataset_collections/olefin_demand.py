@@ -144,6 +144,40 @@ class OlefinDemand(DatasetCollection):
         growth = oecd.get_yearly_variation(list(element.settings.time.years), data_year)
         return d, growth
 
+    def get_plastic_waste_export_yearly(self, element: Carrier) -> Attribute:
+        """
+        Get the yearly export availability of plastic waste: the plastic waste each
+        country landfilled in 2022, kept constant over time.
+
+        The plastic waste of a country is its plastic use times the waste per
+        plastic use of overproduction_use_plastic, of which the landfill share
+        (Plastics Europe) is landfilled.
+        """
+        plastics_europe = cast(
+            PlasticWastePlasticsEurope, self.data["plastic_waste_plastics_europe"]
+        )
+        plastic_use, _ = self._get_plastic_use(element)
+        share = plastics_europe.get_treatment_share("landfill", element)
+        waste = plastics_europe.get_waste_per_plastic_use()
+        landfilled = plastic_use * Constants.HOURS_PER_YEAR * waste * share  # t/a
+        landfilled.name = "availability_export_yearly"
+        return element.availability_export_yearly.set_data(
+            default_value=0.0,
+            df=landfilled,
+            unit=element.energy_unit,
+            source=SourceInformation(
+                description=(
+                    "Each country can export the plastic waste it landfilled in 2022 "
+                    f"({landfilled.sum() / 1e6:.1f} Mt in total), kept constant over "
+                    "time: the plastic use of 2022 (Plastics Europe 2024, p. 48) times "
+                    f"{waste:.3f} t of plastic waste per t of plastic use times the "
+                    "landfill share of the country (p. 76). The export has a price of "
+                    "0 and stands for the landfill."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+
         # demandreductioncircularity: new method, final demand of non-plastic olefins
 
     def get_non_plastic_olefin_demand(self, element: Carrier) -> Attribute:

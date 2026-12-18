@@ -1,5 +1,5 @@
 """Unit tests for the treatment of plastic waste: today's recycling and landfill
-shares per country (Plastics Europe) and the landfill technology."""
+shares per country (Plastics Europe) and the export that stands for the landfill."""
 
 from __future__ import annotations
 
@@ -11,17 +11,19 @@ from zen_creator import ConversionTechnology, Model
 from zen_creator.utils.settings import Settings
 
 import zen_europe.settings  # noqa: F401  (registers the categories)
+from zen_europe.datasets.dataset_collections.olefin_demand import OlefinDemand
 from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
     TREATMENT_SHARES,
 )
+from zen_europe.elements.carriers.plastic_waste import PlasticWaste
 from zen_europe.elements.conversion_technologies import (
     ChemicalRecyclingPlastic,
     MechanicalRecyclingPlastic,
-    PlasticWasteToLandfill,
 )
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     INDUSTRIAL_CIRCULAR_PUSH,
 )
+from zen_europe.utils.constants import Constants
 
 TECHNOLOGIES = (MechanicalRecyclingPlastic, ChemicalRecyclingPlastic)
 
@@ -49,21 +51,31 @@ def test_treatment_shares_add_up_to_one() -> None:
     assert TREATMENT_SHARES.sum(axis=1).to_numpy() == pytest.approx(1.0)
 
 
-def test_mechanical_recycling_cap_and_landfill_are_today_s_shares(
-    default_model: Model,
-) -> None:
+def test_mechanical_recycling_cap_is_today_s_share(default_model: Model) -> None:
     recycling = _input_share(
         default_model, MechanicalRecyclingPlastic, "input_share_max"
     )
-    landfill_min = _input_share(
-        default_model, PlasticWasteToLandfill, "input_share_min"
-    )
-    landfill_max = _input_share(
-        default_model, PlasticWasteToLandfill, "input_share_max"
-    )
     assert recycling["DE"] == pytest.approx(0.37)
-    assert landfill_min["EL"] == pytest.approx(0.78)
-    assert landfill_max.to_dict() == pytest.approx(landfill_min.to_dict())
+
+
+def test_plastic_waste_export_is_today_s_landfilled_amount(
+    default_model: Model,
+) -> None:
+    """Free export, limited per year to the plastic waste landfilled in 2022: plastic
+    use times the waste per plastic use times the landfill share."""
+    carrier = PlasticWaste(model=default_model)
+    carrier._build_attribute("availability_export")
+    carrier._build_attribute("availability_export_yearly")
+    assert carrier.availability_export.default_value == float("inf")
+    assert carrier.price_export.default_value == 0.0
+    yearly = cast(pd.Series, carrier.availability_export_yearly.df)
+    use = OlefinDemand(default_model.settings, default_model.source_path)
+    plastic_use = use._get_plastic_use(carrier)[0] * Constants.HOURS_PER_YEAR
+    waste = 32.3 / 54.1
+    assert yearly["EL"] == pytest.approx(
+        plastic_use["EL"] * waste * TREATMENT_SHARES.loc["EL", "landfill"]
+    )
+    assert yearly["NL"] == pytest.approx(0.0)
 
 
 def test_chemical_recycling_cap_is_today_s_chemical_share(
@@ -75,14 +87,14 @@ def test_chemical_recycling_cap_is_today_s_chemical_share(
     assert chemical["DE"] == pytest.approx(0.37 * 0.15 / 13.2)
 
 
-def test_recycling_caps_and_landfill_leave_waste_for_incineration(
+def test_recycling_caps_leave_waste_for_incineration(
     default_model: Model,
 ) -> None:
-    """In the reference, the recycling caps and the fixed landfill share together
-    never exceed the plastic waste; the rest is incinerated."""
+    """In the reference, the recycling caps together never exceed the plastic
+    waste; the rest is incinerated or exported."""
     shares = sum(
         _input_share(default_model, element_cls, "input_share_max")
-        for element_cls in (*TECHNOLOGIES, PlasticWasteToLandfill)
+        for element_cls in TECHNOLOGIES
     )
     assert (cast(pd.Series, shares) <= 1.0 + 1e-9).all()
 

@@ -42,9 +42,6 @@ from zen_europe.elements.conversion_technologies.olefins_to_nonplastics import (
 from zen_europe.elements.conversion_technologies.overproduction_use_plastic import (
     OverproductionUsePlastic,  # demandreductioncircularity
 )
-from zen_europe.elements.conversion_technologies.plastic_waste_to_landfill import (
-    PlasticWasteToLandfill,  # demandreductioncircularity
-)
 from zen_europe.elements.conversion_technologies.plastic_waste_to_waste import (
     PlasticWasteToWaste,  # demandreductioncircularity
 )
@@ -94,6 +91,5 @@ class MethanolSector(Sector):
             MechanicalRecyclingPlastic,
             ChemicalRecyclingPlastic,
             PlasticWasteToWaste,
-            PlasticWasteToLandfill,
             OlefinsToNonplastics,
         ]
