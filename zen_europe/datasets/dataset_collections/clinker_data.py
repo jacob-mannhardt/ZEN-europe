@@ -30,8 +30,8 @@ from zen_europe.datasets.datasets.carrier.aidres import Aidres
 from zen_europe.datasets.datasets.carrier.british_geological_survey import (
     BritishGeologicalSurvey,
 )
-from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
-    ConcreteCompositionLi,  # demandreductioncircularity
+from zen_europe.datasets.datasets.carrier.concrete_composition_ermco import (
+    ConcreteCompositionErmco,  # demandreductioncircularity
 )
 from zen_europe.datasets.datasets.carrier.concrete_density_crista import (
     ConcreteDensityCrista,  # demandreductioncircularity
@@ -74,7 +74,7 @@ class ClinkerData(DatasetCollection):
             "material_economics": MaterialEconomics(self.source_path),
             "ecra_technology_papers": ECRATechnologyPapers(self.source_path),
             # demandreductioncircularity: datasets of the concrete chain
-            "concrete_composition_li": (ConcreteCompositionLi(self.source_path)),
+            "concrete_composition_ermco": (ConcreteCompositionErmco(self.source_path)),
             "concrete_density_crista": (ConcreteDensityCrista(self.source_path)),
             "cement_to_concrete_mpa": (CementToConcreteMPA(self.source_path)),
             "cement_recycling_kulisch": (CementRecyclingKulisch(self.source_path)),
@@ -369,16 +369,27 @@ class ClinkerData(DatasetCollection):
         return attr
 
     # demandreductioncircularity: new method, cement content of concrete
+    def _get_cement_content_kg_per_m3(self) -> float:
+        """Get the cement content of ready-mixed concrete in kg per m3 (ERMCO 2024)."""
+        ermco_dataset = cast(
+            ConcreteCompositionErmco, self.data["concrete_composition_ermco"]
+        )
+        return ermco_dataset.get_cement_content() * 1000
+
     def _get_cement_per_concrete(self) -> float:
         """
         Get the cement content of concrete in t cement per t concrete: the cement
-        per m3 (Li 2003) divided by the density of concrete (Crista 2024).
+        per m3 (ERMCO 2024) divided by the density of concrete (Crista 2024).
         """
-        li_dataset = cast(ConcreteCompositionLi, self.data["concrete_composition_li"])
+        ermco_dataset = cast(
+            ConcreteCompositionErmco, self.data["concrete_composition_ermco"]
+        )
         crista_dataset = cast(
             ConcreteDensityCrista, self.data["concrete_density_crista"]
         )
-        return li_dataset.get_cement_content() / crista_dataset.get_concrete_density()
+        return (
+            ermco_dataset.get_cement_content() / crista_dataset.get_concrete_density()
+        )
 
     # demandreductioncircularity: new method, final demand of concrete use
     def get_concrete_demand(self, element: Carrier) -> Attribute:
@@ -387,7 +398,7 @@ class ClinkerData(DatasetCollection):
 
         The cement demand (Aidres, completed with the British Geological Survey)
         is converted to concrete with about 7.27 t of concrete per t of cement
-        (2400 kg/m3 concrete density, 330 kg/m3 cement content).
+        (2400 kg/m3 concrete density, about 301 kg/m3 cement content).
         """
         aidres_dataset = cast(Aidres, self.data["aidres"])
         # _calculate_clinker_demand gives clinker, so divide by the clinker ratio
@@ -396,6 +407,7 @@ class ClinkerData(DatasetCollection):
             / aidres_dataset.get_CEM2_clinker_ratio()
         )
         concrete_per_cement = 1 / self._get_cement_per_concrete()
+        cement_content = self._get_cement_content_kg_per_m3()
         data = cement_demand * concrete_per_cement
         source = SourceInformation(
             description=(
@@ -404,7 +416,8 @@ class ClinkerData(DatasetCollection):
                 "Geological Survey for countries not covered in Aidres. All cement "
                 f"is assumed to be used in concrete, with {concrete_per_cement:.2f} "
                 "t of concrete per t of cement (concrete density of 2400 kg/m3, "
-                "Crista 2024; cement content of 330 kg/m3, Li 2003)."
+                f"Crista 2024; cement content of {cement_content:.0f} kg/m3, "
+                "ERMCO 2024)."
             ),
             metadata=self.metadata,
         )
@@ -420,7 +433,7 @@ class ClinkerData(DatasetCollection):
     ) -> Attribute:
         """
         Get the conversion factor of cement_to_concrete: the cement content of
-        concrete (Li 2003, Crista 2024) and the electricity use of ready-mixed
+        concrete (ERMCO 2024, Crista 2024) and the electricity use of ready-mixed
         concrete production (MPA UK 2024).
         """
         attr = element.conversion_factor
@@ -443,7 +456,9 @@ class ClinkerData(DatasetCollection):
             source=SourceInformation(
                 description=(
                     f"Cement to concrete needs {cement:.4f} t of cement per t of "
-                    "concrete (cement content of 330 kg/m3, Li 2003; concrete density "
+                    "concrete (cement content of "
+                    f"{self._get_cement_content_kg_per_m3():.0f} "
+                    "kg/m3, ERMCO 2024; concrete density "
                     f"of 2400 kg/m3, Crista 2024) and {electricity * 1e6:.4f} kWh of "
                     "electricity per t of concrete: "
                     f"{electricity_per_volume * 1e6:.2f} kWh per m3 of ready-mixed "
@@ -483,7 +498,7 @@ class ClinkerData(DatasetCollection):
     ) -> Attribute:
         """
         Get the conversion factor of cement_recycling: the concrete fines that hold
-        one ton of unhydrated cement (Li 2003, Crista 2024, Kulisch et al. 2022,
+        one ton of unhydrated cement (ERMCO 2024, Crista 2024, Kulisch et al. 2022,
         Moreno-Juez et al. 2020) and the energy of their heating-air classification
         (Moreno-Juez et al. 2020).
 
@@ -526,8 +541,9 @@ class ClinkerData(DatasetCollection):
                 description=(
                     f"Recovering one ton of unhydrated cement needs {fines:.1f} t of "
                     "concrete fines, assuming that all of it is separated. Concrete "
-                    f"holds {cement:.4f} t of cement per t (cement content of 330 "
-                    "kg/m3, Li 2003; concrete density of 2400 kg/m3, Crista 2024), "
+                    f"holds {cement:.4f} t of cement per t (cement content of "
+                    f"{self._get_cement_content_kg_per_m3():.0f} kg/m3, ERMCO 2024; "
+                    "concrete density of 2400 kg/m3, Crista 2024), "
                     f"of which {unhydrated:.1%} remains unhydrated in a paste with "
                     "the water/cement ratio of "
                     f"{WATER_CEMENT_RATIO_DEMOLISHED_CONCRETE}, the normal-strength "

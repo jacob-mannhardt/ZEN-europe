@@ -1,4 +1,4 @@
-"""Unit tests for the recovery of unhydrated cement from concrete waste."""
+﻿"""Unit tests for the recovery of unhydrated cement from concrete waste."""
 
 from __future__ import annotations
 
@@ -31,8 +31,9 @@ from zen_europe.elements.retrofitting_technologies.cement_fines_for_clinker impo
 # Kulisch et al. (2022), Table 7: residual cement of the normal-strength paste in g per
 # 100 g paste (CEMHYD3D, TGA, XRD)
 RESIDUAL_CEMENT_PER_PASTE = (8.8, 6.2, 10.0)
-# Li (2003) and Crista (2024): 330 kg cement in 2400 kg concrete
-CEMENT_PER_CONCRETE = 330 / 2400
+# ERMCO (2024) and Crista (2024): 300.82 kg cement (production-weighted mean of
+# Table 2a) in 2400 kg concrete
+CEMENT_PER_CONCRETE = 68406 / 227.4 / 2400
 # Moreno-Juez et al. (2020): 0.25 t of fines per 0.78 t or 0.52 t of concrete
 FINES_PER_CONCRETE = (0.25 / 0.78 + 0.25 / 0.52) / 2
 

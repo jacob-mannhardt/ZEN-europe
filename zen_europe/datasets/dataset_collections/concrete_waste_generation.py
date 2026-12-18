@@ -15,8 +15,8 @@ from zen_creator.utils.settings import Settings
 from zen_europe.datasets.datasets.carrier.cement_consumption_harder import (
     CementConsumptionHarder,
 )
-from zen_europe.datasets.datasets.carrier.concrete_composition_li import (
-    ConcreteCompositionLi,
+from zen_europe.datasets.datasets.carrier.concrete_composition_ermco import (
+    ConcreteCompositionErmco,
 )
 from zen_europe.datasets.datasets.carrier.concrete_density_crista import (
     ConcreteDensityCrista,
@@ -32,7 +32,7 @@ class ConcreteWasteGeneration(DatasetCollection):
     share (Van Ekenstein 2024) of the mineral construction and demolition waste
     (Eurostat) divided by the concrete consumption, which is the cement consumption
     (Harder 2023) times the concrete produced per ton of cement (density of concrete,
-    Crista 2024, over its cement content, Li 2003)."""
+    Crista 2024, over its cement content, ERMCO 2024)."""
 
     name = "concrete_waste_generation"
 
@@ -49,7 +49,7 @@ class ConcreteWasteGeneration(DatasetCollection):
         return {
             "eurostat": Eurostat(settings=self.settings, source_path=self.source_path),
             "cement_consumption_harder": CementConsumptionHarder(self.source_path),
-            "concrete_composition_li": ConcreteCompositionLi(self.source_path),
+            "concrete_composition_ermco": ConcreteCompositionErmco(self.source_path),
             "concrete_density_crista": ConcreteDensityCrista(self.source_path),
             "concrete_waste_van_ekenstein": ConcreteWasteVanEkenstein(self.source_path),
         }
@@ -67,7 +67,7 @@ class ConcreteWasteGeneration(DatasetCollection):
         """
         eurostat = cast(Eurostat, self.data["eurostat"])
         harder = cast(CementConsumptionHarder, self.data["cement_consumption_harder"])
-        li = cast(ConcreteCompositionLi, self.data["concrete_composition_li"])
+        ermco = cast(ConcreteCompositionErmco, self.data["concrete_composition_ermco"])
         crista = cast(ConcreteDensityCrista, self.data["concrete_density_crista"])
         van_ekenstein = cast(
             ConcreteWasteVanEkenstein, self.data["concrete_waste_van_ekenstein"]
@@ -78,7 +78,7 @@ class ConcreteWasteGeneration(DatasetCollection):
         waste = eurostat.get_construction_mineral_waste().loc[:cement_year]
         waste_year = int(waste.index.max())
         concrete_share = van_ekenstein.get_concrete_share()
-        concrete_per_cement = crista.get_concrete_density() / li.get_cement_content()
+        concrete_per_cement = crista.get_concrete_density() / ermco.get_cement_content()
         concrete = cement[cement_year] * concrete_per_cement
         waste_per_concrete = float(waste[waste_year] * concrete_share / concrete)
 
@@ -109,7 +109,9 @@ class ConcreteWasteGeneration(DatasetCollection):
                     "(Harder 2023), or "
                     f"{concrete / 1e6:.0f} Mt of concrete at "
                     f"{concrete_per_cement:.2f} t of concrete per t of cement "
-                    "(cement content of 330 kg/m3, Li 2003; concrete density of "
+                    "(cement content of "
+                    f"{ermco.get_cement_content() * 1000:.0f} kg/m3, "
+                    "ERMCO 2024; concrete density of "
                     "2400 kg/m3, Crista 2024)."
                 ),
                 metadata=self.metadata,

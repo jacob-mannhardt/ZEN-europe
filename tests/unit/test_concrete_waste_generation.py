@@ -18,8 +18,9 @@ from zen_europe.elements.conversion_technologies.concrete_demolishment_overprodu
 
 # Harder (2023): EU27 cement consumption in 2021, in t
 CEMENT_CONSUMPTION_2021 = 167.5e6
-# Li (2003): 2400 kg/m3 concrete with 330 kg/m3 cement
-CONCRETE_PER_CEMENT = 2400 / 330
+# Crista (2024): 2400 kg/m3 concrete; ERMCO (2024): 68406 / 227.4 = 300.82 kg/m3
+# cement (production-weighted mean of Table 2a)
+CONCRETE_PER_CEMENT = 2400 / (68406 / 227.4)
 # European Commission (cited by Van Ekenstein 2024): 60-70% of the waste is concrete
 CONCRETE_SHARE = 0.65
 
