@@ -93,60 +93,39 @@ class MechanicalRecyclingPlastic(ConversionTechnology):
         tech_db = TechnologyCostDatabase(self.settings, self.source_path)
         return tech_db.get_construction_time(self, proxy_element_name="pyrolysis")
 
+    def _larrain(self) -> MechanicalRecyclingPlasticLarrain:
+        return MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
+
     def _set_conversion_factor(self) -> Attribute:
         """
         Return the conversion factor of mechanical recycling.
 
         """
-        larrain = MechanicalRecyclingPlasticLarrain(source_path=self.source_path)
-        return larrain.get_conversion_factor(self)
+        return self._larrain().get_conversion_factor(self)
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """
-        Sets the specific capex of mechanical recycling (MSc thesis value, see
-        _cost_assumption).
+        Sets the specific capex of mechanical recycling (Larrain et al. 2021).
         """
-        return self.capex_specific_conversion.set_data(
-            default_value=3760000.0,
-            unit="Euro/(tproduct/h)",
-            source=self._cost_assumption("Specific capex"),
+        return self._larrain().get_capex_specific_conversion(
+            self, self.settings.time.price_year
         )
 
     def _set_opex_specific_fixed(self) -> Attribute:
         """
-        Sets the specific fixed opex of mechanical recycling (MSc thesis value, see
-        _cost_assumption).
+        Sets the specific fixed opex of mechanical recycling (Larrain et al. 2021).
         """
-        return self.opex_specific_fixed.set_data(
-            default_value=1610000.0,
-            unit="Euro/(tproduct/h)",
-            source=self._cost_assumption("Specific fixed opex"),
+        return self._larrain().get_opex_specific_fixed(
+            self, self.settings.time.price_year
         )
 
     def _set_opex_specific_variable(self) -> Attribute:
         """
-        Sets the specific variable opex of mechanical recycling (MSc thesis value,
-        see _cost_assumption).
+        Sets the specific variable opex of mechanical recycling (Larrain et al.
+        2021).
         """
-        return self.opex_specific_variable.set_data(
-            default_value=47.77,
-            unit="Euro/tproduct",
-            source=self._cost_assumption("Specific variable opex"),
-        )
-
-    @staticmethod
-    def _cost_assumption(what: str) -> AssumptionInformation:
-        """The costs come from the MSc thesis of U. Bhagole (Table 3.3, 2021 Euro),
-        which attributes them to Larrain et al. (2021). The paper shows the costs
-        only in charts (Fig. 5 and Fig. S.4), so the values could not be verified."""
-        return AssumptionInformation(
-            description=(
-                f"{what} of mechanical plastic recycling from the MSc thesis of U. "
-                "Bhagole (Table 3.3, given in 2021 Euro), attributed there to Larrain "
-                "et al. (2021). The paper shows the costs only in charts (Fig. 5, "
-                "Fig. S.4), so the value is not verified and kept as in the thesis, "
-                "without conversion to the price year."
-            )
+        return self._larrain().get_opex_specific_variable(
+            self, self.settings.time.price_year
         )
 
     def _set_capacity_existing(self) -> Attribute:

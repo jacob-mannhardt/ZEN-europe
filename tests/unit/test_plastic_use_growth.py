@@ -68,15 +68,15 @@ def test_chemical_recycling_share_includes_plastic_to_chemicals(model: Model) ->
 
 
 def test_mechanical_recycling_follows_the_tables_of_larrain(model: Model) -> None:
-    """Equal mass of PP, PS, PE film and MPO: mean yield 0.785 (Table 6); 462.775 kWh
-    of electricity and 62.4 kWh of heat per t of input (Table 5)."""
+    """Equal mass of PP, PS and PE film (MPO left out): mean yield 0.8467 (Table 6);
+    557.3 kWh of electricity and 74.9 kWh of heat per t of input (Table 5)."""
     larrain = MechanicalRecyclingPlasticLarrain(model.source_path)
-    assert larrain.get_plastic_waste_per_plastic() == pytest.approx(1 / 0.785)
-    per_input = larrain._per_input()
-    assert per_input["electricity"] == pytest.approx(
-        (571.9 + 464.4 + 635.7 + 179.1) / 4
+    assert larrain.get_plastic_waste_per_plastic() == pytest.approx(
+        3 / (0.87 + 0.87 + 0.80)
     )
-    assert per_input["heat"] == pytest.approx((25.8 + 36.6 + 162.4 + 24.9) / 4)
+    per_input = larrain._per_input()
+    assert per_input["electricity"] == pytest.approx((571.9 + 464.4 + 635.7) / 3)
+    assert per_input["heat"] == pytest.approx((25.8 + 36.6 + 162.4) / 3)
 
 
 def test_polymerisation_follows_aidres_pe_ref(model: Model) -> None:
