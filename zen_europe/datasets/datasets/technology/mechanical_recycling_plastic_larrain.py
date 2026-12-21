@@ -49,7 +49,7 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
     ELECTRICITY_PRICE = 74.2
     GAS_PRICE = 23.7
     DISPOSAL_PRICE = 132.5
-    # Euro of the prices of Table 4, most of which are of 2019
+    # Euro of the prices of Table 4, "taken as a starting point for year 2019"
     MONEY_YEAR = 2019
 
     def __init__(self, source_path: Path | str | None = None):
