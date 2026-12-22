@@ -172,6 +172,12 @@ _WASTE_INDUSTRY_NRG_BAL = {
 
 _NAPHTHA_SIEC = {"O4640": "naphtha"}
 _NAPHTHA_NRG_BAL = {"TO": "Transformation Output"}
+# backflows of the petrochemical industry to the refineries (e.g. pyrolysis
+# gasoline, C4 streams), all oil products
+_PETROCHEMICAL_RETURNS_SIEC = {"O4000XBIO": "oil and petroleum products"}
+_PETROCHEMICAL_RETURNS_NRG_BAL = {
+    "TO_RPI_PIR": "Transformation output - refineries - petrochemical returns"
+}
 
 _KEROSENE_SIEC = {"O4661XR5230B": "kerosene"}
 _KEROSENE_NRG_BAL = {
@@ -537,6 +543,18 @@ class Eurostat(Dataset[pd.DataFrame]):
     def get_naphtha_demand(self) -> pd.DataFrame:
         """Naphtha demand per node."""
         return self._query_naphtha_demand()
+
+    @instance_cache
+    def get_petrochemical_returns(self, year: int) -> float:
+        """Backflows of oil products from the petrochemical industry to the
+        refineries of the EU27 in `year`, in GWh."""
+        data = self._query_siec_data(
+            nrg_bal=_PETROCHEMICAL_RETURNS_NRG_BAL,
+            siec=_PETROCHEMICAL_RETURNS_SIEC,
+            start_period=year,
+            geo=[_EU27],
+        )
+        return float(data[str(year)].astype(float).sum())
 
     @instance_cache
     def get_kerosene_demand(self) -> pd.DataFrame:

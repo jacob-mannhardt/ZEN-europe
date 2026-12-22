@@ -1,6 +1,15 @@
 from zen_creator import Sector
 
 from zen_europe.elements.carriers.methanol import Methanol
+from zen_europe.elements.carriers.non_olefin_plastic import (
+    NonOlefinPlastic,  # demandreductioncircularity
+)
+from zen_europe.elements.carriers.non_olefin_plastic_use import (
+    NonOlefinPlasticUse,  # demandreductioncircularity
+)
+from zen_europe.elements.carriers.non_olefin_plastic_waste import (
+    NonOlefinPlasticWaste,  # demandreductioncircularity
+)
 from zen_europe.elements.carriers.non_plastic_olefins import (
     NonPlasticOlefins,  # demandreductioncircularity
 )
@@ -14,6 +23,9 @@ from zen_europe.elements.carriers.plastic_waste import (
 )
 from zen_europe.elements.conversion_technologies.chemical_recycling_plastic import (
     ChemicalRecyclingPlastic,  # demandreductioncircularity
+)
+from zen_europe.elements.conversion_technologies.mechanical_recycling_non_olefin_plastic import (  # noqa: E501
+    MechanicalRecyclingNonOlefinPlastic,  # demandreductioncircularity
 )
 from zen_europe.elements.conversion_technologies.mechanical_recycling_plastic import (
     MechanicalRecyclingPlastic,  # demandreductioncircularity
@@ -30,6 +42,12 @@ from zen_europe.elements.conversion_technologies.methanol_from_natural_gas impor
 from zen_europe.elements.conversion_technologies.methanol_ICE_ship import (
     MethanolICEShip,
 )
+from zen_europe.elements.conversion_technologies.non_olefin_plastic_waste_to_waste import (  # noqa: E501
+    NonOlefinPlasticWasteToWaste,  # demandreductioncircularity
+)
+from zen_europe.elements.conversion_technologies.non_olefin_polymerisation import (
+    NonOlefinPolymerisation,  # demandreductioncircularity
+)
 from zen_europe.elements.conversion_technologies.olefin_from_methanol import (
     OlefinFromMethanol,
 )
@@ -38,6 +56,9 @@ from zen_europe.elements.conversion_technologies.olefin_from_naphtha import (
 )
 from zen_europe.elements.conversion_technologies.olefins_to_nonplastics import (
     OlefinsToNonplastics,  # demandreductioncircularity
+)
+from zen_europe.elements.conversion_technologies.overproduction_use_non_olefin_plastic import (  # noqa: E501
+    OverproductionUseNonOlefinPlastic,  # demandreductioncircularity
 )
 from zen_europe.elements.conversion_technologies.overproduction_use_plastic import (
     OverproductionUsePlastic,  # demandreductioncircularity
@@ -92,4 +113,12 @@ class MethanolSector(Sector):
             ChemicalRecyclingPlastic,
             PlasticWasteToWaste,
             OlefinsToNonplastics,
+            # demandreductioncircularity: plastics other than polyolefins
+            NonOlefinPlastic,
+            NonOlefinPlasticUse,
+            NonOlefinPlasticWaste,
+            NonOlefinPolymerisation,
+            OverproductionUseNonOlefinPlastic,
+            MechanicalRecyclingNonOlefinPlastic,
+            NonOlefinPlasticWasteToWaste,
         ]

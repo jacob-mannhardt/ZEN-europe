@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 from zen_creator import SourceInformation
@@ -66,17 +67,31 @@ class PlasticWasteGarciaGutierrez(Dataset[pd.Series]):
             name="calorific_value_GJ_per_t",
         )
 
+    # the streams of other polymers than polyolefins
+    NON_OLEFIN_STREAMS = [
+        "PET packaging",
+        "PS packaging",
+        "EPS construction and demolition",
+        "small WEEE plastics",
+        "large WEEE plastics",
+    ]
+
     # -------- methods ------------------------
 
-    def get_conversion_factor(self, element: ConversionTechnology) -> Attribute:
+    def get_conversion_factor(
+        self, element: ConversionTechnology, streams: list[str] | None = None
+    ) -> Attribute:
         """Get the plastic waste per MWh of waste: the inverse of the mean
-        calorific value of the plastic waste streams."""
-        calorific_value = float(self.data.mean())  # GJ/t
+        calorific value of the plastic waste `streams` (default: all). The waste
+        carrier is the input carrier of `element`."""
+        streams = list(self.data.index) if streams is None else streams
+        calorific_value = float(self.data[streams].mean())  # GJ/t
+        waste_carrier = cast(list[str], element.input_carrier.default_value)[0]
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
                 {
-                    "plastic_waste": {
+                    waste_carrier: {
                         "default_value": Constants.GJ_PER_MWH / calorific_value,
                         "unit": "tproduct/MWh",
                     }
@@ -85,11 +100,9 @@ class PlasticWasteGarciaGutierrez(Dataset[pd.Series]):
             source=SourceInformation(
                 description=(
                     "Plastic waste per MWh of waste, the inverse of the mean "
-                    f"calorific value ({calorific_value:.1f} GJ/t) of the eight "
-                    "plastic waste streams in Garcia-Gutierrez et al. (2023), "
-                    "section 3.2.2 (PET, PS, MPO flexible packaging, PE film, PE/PA "
-                    "multilayer film, EPS from construction and demolition, plastics "
-                    "from small and large WEEE)."
+                    f"calorific value ({calorific_value:.1f} GJ/t) of the plastic "
+                    "waste streams in Garcia-Gutierrez et al. (2023), section 3.2.2: "
+                    f"{', '.join(streams)}."
                 ),
                 metadata=self.metadata,
             ),

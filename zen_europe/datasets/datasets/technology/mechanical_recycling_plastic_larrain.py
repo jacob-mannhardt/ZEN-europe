@@ -17,6 +17,8 @@ FRACTIONS = ["PP rigids", "PS rigids", "PE films", "MPO rigids"]
 # MPO rigids are not extruded and give a low-value product (flakes, not regranulate)
 # at a yield of 0.6, so they are not a substitute for virgin plastic
 RECYCLED_FRACTIONS = ["PP rigids", "PS rigids", "PE films"]
+# the only fraction of another polymer than polyolefins
+NON_OLEFIN_FRACTIONS = ["PS rigids"]
 HEAT_STEP = "thermal drying (thermal energy)"
 
 
@@ -35,8 +37,9 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
     (1.4 kWh per t of water) is left out, since the paper gives the water only in a
     chart.
 
-    The technology recycles an equal mass of PP rigids, PS rigids and PE films. MPO
-    rigids are left out: they are not extruded and give a low-value product at a
+    By default, the technology recycles an equal mass of PP rigids, PS rigids and PE
+    films; the recycling of other polymers than polyolefins uses PS rigids alone.
+    MPO rigids are left out: they are not extruded and give a low-value product at a
     yield of 0.6, which does not substitute virgin plastic.
     """
 
@@ -115,20 +118,27 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
 
     # -------- methods ------------------------
 
-    def get_plastic_waste_per_plastic(self) -> float:
-        """Get the plastic waste input per t of plastic output, in t/t."""
-        return float(1 / self._per_input()["yield"])
+    def get_plastic_waste_per_plastic(
+        self, fractions: list[str] = RECYCLED_FRACTIONS
+    ) -> float:
+        """Get the plastic waste input per t of plastic output, in t/t, for an equal
+        mass of `fractions`."""
+        return float(1 / self._per_input(fractions)["yield"])
 
-    def get_conversion_factor(self, element: ConversionTechnology) -> Attribute:
-        """Get the conversion factor: plastic waste, electricity and heat per t of
+    def get_conversion_factor(
+        self, element: ConversionTechnology, fractions: list[str] = RECYCLED_FRACTIONS
+    ) -> Attribute:
+        """Get the conversion factor for an equal mass of `fractions`: plastic waste
+        (the first input carrier of `element`), electricity and heat per t of
         plastic."""
-        per_input = self._per_input()
-        waste = self.get_plastic_waste_per_plastic()
+        per_input = self._per_input(fractions)
+        waste = self.get_plastic_waste_per_plastic(fractions)
+        waste_carrier = cast(list[str], element.input_carrier.default_value)[0]
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
                 {
-                    "plastic_waste": {
+                    waste_carrier: {
                         "default_value": waste,
                         "unit": "tproduct/tproduct",
                     }
@@ -148,15 +158,16 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
             ],
             source=SourceInformation(
                 description=(
-                    f"Mechanical recycling of an equal mass of {self._fractions()}: "
-                    f"the mean product yield of {per_input['yield']:.3f} t per t of "
-                    f"input (Table 6) gives {waste:.3f} t of plastic waste per t of "
-                    f"plastic; the process steps use {per_input['electricity']:.1f} "
-                    "kWh of electricity and the thermal drying "
-                    f"{per_input['heat']:.1f} kWh of heat per t of input (Table 5). "
-                    "The heat of the hot-air drying is taken below 100 °C. MPO rigids "
-                    "are left out: they are not extruded and give a low-value product "
-                    "at a yield of 0.6, which does not substitute virgin plastic."
+                    "Mechanical recycling of an equal mass of "
+                    f"{self._fractions(fractions)}: the mean product yield of "
+                    f"{per_input['yield']:.3f} t per t of input (Table 6) gives "
+                    f"{waste:.3f} t of plastic waste per t of plastic; the process "
+                    f"steps use {per_input['electricity']:.1f} kWh of electricity and "
+                    f"the thermal drying {per_input['heat']:.1f} kWh of heat per t of "
+                    "input (Table 5). The heat of the hot-air drying is taken below "
+                    "100 °C. MPO rigids are left out: they are not extruded and give "
+                    "a low-value product at a yield of 0.6, which does not substitute "
+                    "virgin plastic."
                 ),
                 metadata=self.metadata,
             ),
@@ -164,31 +175,37 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
         return attr
 
     def get_capex_specific_conversion(
-        self, element: ConversionTechnology, price_year: int
+        self,
+        element: ConversionTechnology,
+        price_year: int,
+        fractions: list[str] = RECYCLED_FRACTIONS,
     ) -> Attribute:
         """Get the specific capex in Euro/(t/h) of plastic of `price_year`."""
-        capex = self._costs_per_input()["capex"] * self._per_plastic(price_year)
+        capex = self._costs_per_input(fractions)["capex"]
         attr = element.capex_specific_conversion
         attr.set_data(
-            default_value=capex,
+            default_value=capex * self._per_plastic(price_year, fractions),
             unit="Euro/(tproduct/h)",
             source=self._cost_source(
                 "CAPEX (equipment, infrastructure, project management, contingency "
                 "and working capital), the present value of Fig. 5a,",
                 price_year,
+                fractions,
             ),
         )
         return attr
 
     def get_opex_specific_fixed(
-        self, element: ConversionTechnology, price_year: int
+        self,
+        element: ConversionTechnology,
+        price_year: int,
+        fractions: list[str] = RECYCLED_FRACTIONS,
     ) -> Attribute:
         """Get the specific fixed opex in Euro/(t/h)/a of plastic of `price_year`."""
-        costs = self._costs_per_input()
-        opex = costs["fixed"] * self.OPERATING_HOURS * self._per_plastic(price_year)
+        fixed = self._costs_per_input(fractions)["fixed"] * self.OPERATING_HOURS
         attr = element.opex_specific_fixed
         attr.set_data(
-            default_value=opex,
+            default_value=fixed * self._per_plastic(price_year, fractions),
             unit="Euro/(tproduct/h)",
             source=self._cost_source(
                 "Fixed opex (labour, maintenance, insurance, overhead, land and the "
@@ -198,32 +215,40 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
                 "the electricity and gas (Table 5 at the prices of Table 4) and the "
                 "residue disposal,",
                 price_year,
+                fractions,
             ),
         )
         return attr
 
     def get_opex_specific_variable(
-        self, element: ConversionTechnology, price_year: int
+        self,
+        element: ConversionTechnology,
+        price_year: int,
+        fractions: list[str] = RECYCLED_FRACTIONS,
     ) -> Attribute:
         """Get the specific variable opex in Euro/t of plastic of `price_year`."""
-        opex = self._costs_per_input()["variable"] * self._per_plastic(price_year)
+        variable = self._costs_per_input(fractions)["variable"]
         attr = element.opex_specific_variable
         attr.set_data(
-            default_value=opex,
+            default_value=variable * self._per_plastic(price_year, fractions),
             unit="Euro/tproduct",
             source=self._cost_source(
                 "Disposal of the input that does not become product, at "
                 f"{self.DISPOSAL_PRICE} Euro/t (Table 4),",
                 price_year,
+                fractions,
             ),
         )
         return attr
 
     # ---------- helpers ----------
 
-    def _fractions(self) -> str:
+    @staticmethod
+    def _fractions(fractions: list[str]) -> str:
         """The recycled fractions, for descriptions."""
-        return ", ".join(RECYCLED_FRACTIONS[:-1]) + " and " + RECYCLED_FRACTIONS[-1]
+        if len(fractions) == 1:
+            return fractions[0]
+        return ", ".join(fractions[:-1]) + " and " + fractions[-1]
 
     def _table(
         self, table: str, fractions: list[str] = RECYCLED_FRACTIONS
@@ -237,22 +262,22 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
         """The row `item` of `table` for `fractions`."""
         return cast(pd.Series, self._table(table, fractions).loc[item])
 
-    def _per_fraction(self) -> pd.DataFrame:
+    def _per_fraction(self, fractions: list[str]) -> pd.DataFrame:
         """Product yield (t/t), electricity and heat (kWh/t) per t of input of each
-        recycled fraction."""
-        table_5 = self._table("Table 5")
+        of `fractions`."""
+        table_5 = self._table("Table 5", fractions)
         return pd.DataFrame(
             {
-                "yield": self._row("Table 6", "product yield"),
+                "yield": self._row("Table 6", "product yield", fractions),
                 "electricity": table_5.drop(HEAT_STEP).sum(),
-                "heat": self._row("Table 5", HEAT_STEP),
+                "heat": self._row("Table 5", HEAT_STEP, fractions),
             }
         )
 
-    def _per_input(self) -> pd.Series:
+    def _per_input(self, fractions: list[str] = RECYCLED_FRACTIONS) -> pd.Series:
         """Mean product yield (t/t) and energy use (kWh/t) per t of input, over an
-        equal mass of the recycled fractions."""
-        return self._per_fraction().mean()
+        equal mass of `fractions`."""
+        return self._per_fraction(fractions).mean()
 
     def _present_value_years(self) -> float:
         """Present value of 1 Euro per year over the evaluation period, the ratio of
@@ -262,12 +287,12 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
         price = self._row("Table 4", "feedstock price", FRACTIONS).abs().sum()
         return float(present * 1e6 / (price * self._annual_input()))
 
-    def _costs_per_input(self) -> pd.Series:
+    def _costs_per_input(self, fractions: list[str]) -> pd.Series:
         """Capex in Euro per t/h of input, fixed opex in Euro per t of input and
         year and variable opex in Euro per t of input, in Euro of `MONEY_YEAR`, mean
-        over the recycled fractions."""
-        fraction = self._per_fraction()
-        figure = self._table("Fig. 5a") * 1e6
+        over `fractions`."""
+        fraction = self._per_fraction(fractions)
+        figure = self._table("Fig. 5a", fractions) * 1e6
         opex = figure.loc["OPEX"] / self._present_value_years() / self._annual_input()
         energy = (
             fraction["electricity"] * self.ELECTRICITY_PRICE
@@ -282,28 +307,30 @@ class MechanicalRecyclingPlasticLarrain(Dataset[pd.DataFrame]):
             }
         ).mean()
 
-    def _per_plastic(self, price_year: int) -> float:
+    def _per_plastic(self, price_year: int, fractions: list[str]) -> float:
         """Factor from Euro per t of input of `MONEY_YEAR` to Euro per t of plastic
-        of `price_year`."""
+        of `price_year`, for `fractions`."""
         inflation = ECBInflation(source_path=self.source_path).get_inflation_rate(
             base_year=self.MONEY_YEAR, target_year=price_year
         )
-        return float(inflation * self.get_plastic_waste_per_plastic())
+        return float(inflation * self.get_plastic_waste_per_plastic(fractions))
 
     def _annual_input(self) -> float:
         """Plastic waste input of the plant, in t/a."""
         return self.PLANT_CAPACITY * self.OPERATING_HOURS
 
-    def _cost_source(self, what: str, price_year: int) -> SourceInformation:
+    def _cost_source(
+        self, what: str, price_year: int, fractions: list[str]
+    ) -> SourceInformation:
         return SourceInformation(
             description=(
                 f"{what} of the plant with {self.PLANT_CAPACITY} t/h of input and "
                 f"{self.OPERATING_HOURS:,.0f} h/a, mean over an equal mass of "
-                f"{self._fractions()}, per t of plastic at "
-                f"{self.get_plastic_waste_per_plastic():.3f} t of plastic waste per t, "
-                f"converted from {self.MONEY_YEAR} to {price_year} Euro. The present "
-                "values are read from the chart. The feedstock, the electricity and "
-                "the heat are input carriers."
+                f"{self._fractions(fractions)}, per t of plastic at "
+                f"{self.get_plastic_waste_per_plastic(fractions):.3f} t of plastic "
+                f"waste per t, converted from {self.MONEY_YEAR} to {price_year} Euro. "
+                "The present values are read from the chart. The feedstock, the "
+                "electricity and the heat are input carriers."
             ),
             metadata=self.metadata,
         )

@@ -86,7 +86,7 @@ def test_polymerisation_follows_aidres_pe_ref(model: Model) -> None:
     element = Polymerisation(model=model)
     aidres = Aidres(model.source_path)
     factors = cast(
-        list, aidres.get_conversion_factor_polymerisation(element).default_value
+        list, aidres.get_conversion_factor_polymerisation(element, 1.02).default_value
     )
     electricity = next(f["electricity"] for f in factors if "electricity" in f)
     assert electricity["default_value"] == pytest.approx(
@@ -99,10 +99,17 @@ def test_polymerisation_follows_aidres_pe_ref(model: Model) -> None:
     assert capex == pytest.approx(118.44e6 / 34.247 * inflation)
 
 
+def test_polyolefin_share_is_that_of_the_fossil_conversion(model: Model) -> None:
+    """PP 8.6, PE-LD/-LLD 7.5 and PE-HD/-MD 5.7 of the 43.7 Mt of fossil-based
+    plastics converted in the EU27+3 in 2022 (p. 50)."""
+    share = PlasticWastePlasticsEurope(model.source_path).get_polyolefin_share()
+    assert share == pytest.approx((8.6 + 7.5 + 5.7) / 43.7)
+
+
 def test_plastic_use_of_all_nodes_is_the_eu27_plus_3_conversion(model: Model) -> None:
-    """With all nodes, the plastic use demand is the 54.1 Mt converted in the
-    EU27+3 in 2022 (Cyprus and Malta, which are no nodes, are left out of the
-    split), growing with the OECD Baseline from 2022."""
+    """With all nodes, the plastic use demand is the polyolefin share of the 54.1 Mt
+    converted in the EU27+3 in 2022 (Cyprus and Malta, which are no nodes, are left
+    out of the split), growing with the OECD Baseline from 2022."""
 
     model.settings = Settings()
     model.config.system.set_nodes = model.settings.region.set_nodes
@@ -110,5 +117,7 @@ def test_plastic_use_of_all_nodes_is_the_eu27_plus_3_conversion(model: Model) ->
     demand, growth = OlefinDemand(model.settings, model.source_path)._get_plastic_use(
         element
     )
-    assert demand.sum() * Constants.HOURS_PER_YEAR == pytest.approx(54.1e6)
+    assert demand.sum() * Constants.HOURS_PER_YEAR == pytest.approx(
+        54.1e6 * 21.8 / 43.7
+    )
     assert growth[2030] == pytest.approx(74.786 / 66.687, rel=1e-4)

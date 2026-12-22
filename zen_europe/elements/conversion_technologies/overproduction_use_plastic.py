@@ -15,7 +15,12 @@ from zen_europe.datasets.datasets.carrier.plastic_waste_plastics_europe import (
 
 class OverproductionUsePlastic(ConversionTechnology):
     """Dummy technology that splits plastic into plastic use (final demand) and
-    plastic waste."""
+    plastic waste.
+
+    One ton of plastic waste per ton of use: the collected waste and the plastic
+    that stays in stock. The stock leaves through the export of plastic waste,
+    where its carbon is credited together with the landfill.
+    """
 
     name: str = "overproduction_use_plastic"
 

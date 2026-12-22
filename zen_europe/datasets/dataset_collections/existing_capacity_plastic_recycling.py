@@ -14,6 +14,8 @@ from zen_europe.datasets.datasets.technology.chemical_recycling_plastic_stallkam
     ChemicalRecyclingPlasticStallkamp,
 )
 from zen_europe.datasets.datasets.technology.mechanical_recycling_plastic_larrain import (  # noqa: E501
+    NON_OLEFIN_FRACTIONS,
+    RECYCLED_FRACTIONS,
     MechanicalRecyclingPlasticLarrain,
 )
 from zen_europe.datasets.datasets.technology.plastics_recyclers_europe import (
@@ -70,21 +72,30 @@ class ExistingCapacityPlasticRecycling(DatasetCollection):
         }
 
     def get_capacity_existing_mechanical(
-        self, element: ConversionTechnology
+        self, element: ConversionTechnology, polyolefins: bool = True
     ) -> Attribute:
-        """Get the existing mechanical recycling capacity (t/h of plastic)."""
+        """Get the existing mechanical recycling capacity (t/h of plastic) of
+        polyolefins or of the other plastics."""
         larrain = cast(
             MechanicalRecyclingPlasticLarrain,
             self.data["mechanical_recycling_plastic_larrain"],
         )
-        share = 1.0 - self._pre.get_chemical_share()
+        if polyolefins:
+            share = self._pre.get_polyolefin_share()
+            streams = "polyolefin streams (PO films, PP, HDPE"
+            fractions = RECYCLED_FRACTIONS
+        else:
+            share = self._pre.get_non_olefin_share()
+            streams = "streams of other polymers (PET, PVC, PS/EPS"
+            fractions = NON_OLEFIN_FRACTIONS
         return self._get_capacity_existing(
             element,
             share,
-            larrain.get_plastic_waste_per_plastic(),
+            larrain.get_plastic_waste_per_plastic(fractions),
             "tproduct/h",
-            f"The installed capacity less the chemical recycling capacity ({share:.1%} "
-            "of the installed capacity remain).",
+            f"Only the capacity of the {streams}: {share:.0%} of the installed "
+            "capacity, PRE p. 3) is capacity of this technology; PRE gives this "
+            "split for the EU27+3 only, so it applies to every country.",
             "t of plastic (Larrain et al. 2021)",
         )
 

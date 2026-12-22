@@ -64,7 +64,8 @@ Scope of the energy system
 ZEN-europe covers the supply, conversion, storage and transport of energy and
 materials in all energy-intensive sectors. Demands are given as exogenous
 time series per country (electricity, heat, passenger and
-freight mileage, steel, cement, ammonia, methanol, olefins, fuels for aviation
+freight mileage, steel, cement, ammonia, methanol, plastics and other
+petrochemicals, fuels for aviation
 and shipping). The model decides on the investment in and operation of all
 technologies that supply these demands.
 

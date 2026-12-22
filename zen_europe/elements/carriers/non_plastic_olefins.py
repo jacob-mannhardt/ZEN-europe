@@ -16,8 +16,8 @@ from zen_europe.utils.demand_sensitivity import demand_sensitivity_scenarios
 class NonPlasticOlefins(Carrier):
     """Non-plastic olefins carrier class.
 
-    Final demand for olefins not used for plastics, met by
-    olefins_to_nonplastics.
+    Final demand for the building blocks (olefin) of chemicals other than plastics,
+    met by olefins_to_nonplastics.
     """
 
     name: str = "non_plastic_olefins"

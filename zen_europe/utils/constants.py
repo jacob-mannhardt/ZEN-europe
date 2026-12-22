@@ -110,3 +110,22 @@ class Constants:
     DUIVEN_CAPTURE_CAPACITY: float = 0.1e6
     """tCO2/year captured by the Duiven plant, the size of a single
     first-of-a-kind carbon capture project."""
+
+    ATOMIC_WEIGHT_C: float = 12.011
+    """g/mol, conventional standard atomic weight of carbon (IUPAC),
+    https://iupac.qmul.ac.uk/AtWt/"""
+
+    ATOMIC_WEIGHT_H: float = 1.008
+    """g/mol, conventional standard atomic weight of hydrogen (IUPAC)."""
+
+    ATOMIC_WEIGHT_O: float = 15.999
+    """g/mol, conventional standard atomic weight of oxygen (IUPAC)."""
+
+    ATOMIC_WEIGHT_N: float = 14.007
+    """g/mol, standard atomic weight of nitrogen (IUPAC)."""
+
+    ATOMIC_WEIGHT_CL: float = 35.45
+    """g/mol, conventional standard atomic weight of chlorine (IUPAC)."""
+
+    CO2_PER_CARBON: float = (ATOMIC_WEIGHT_C + 2 * ATOMIC_WEIGHT_O) / ATOMIC_WEIGHT_C
+    """t of CO2 per t of carbon burnt, from the atomic weights."""

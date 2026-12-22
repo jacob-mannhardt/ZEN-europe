@@ -32,9 +32,10 @@ DEMAND_SENSITIVITY_SECTORS: dict[str, list[str]] = {
         # demandreductioncircularity: the cement demand sits on concrete_use
         # (instead of clinker)
         "concrete_use",
-        # demandreductioncircularity: the olefin demand sits on plastic_use and
-        # non_plastic_olefins (instead of olefin)
+        # demandreductioncircularity: the olefin demand sits on plastic_use,
+        # non_olefin_plastic_use and non_plastic_olefins (instead of olefin)
         "plastic_use",
+        "non_olefin_plastic_use",
         "non_plastic_olefins",
         # "olefin",
         "ammonia",

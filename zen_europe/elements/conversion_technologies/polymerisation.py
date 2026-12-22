@@ -8,6 +8,9 @@ if TYPE_CHECKING:
 
 from zen_creator import AssumptionInformation, Attribute, ConversionTechnology, Scenario
 
+from zen_europe.datasets.dataset_collections.petrochemical_building_blocks import (
+    PetrochemicalBuildingBlocks,
+)
 from zen_europe.datasets.datasets.carrier.aidres import Aidres
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     EFFICIENCY_IMPROVEMENTS,
@@ -71,10 +74,10 @@ class Polymerisation(ConversionTechnology):
         Return the conversion factor of polymerisation.
 
         Efficiency improvements: electricity and heat x0.85 (process energy
-        efficiency); olefin stays 1 t/t to keep the mass balance.
+        efficiency); the olefin stays to keep the mass balance.
         """
-        aidres_dataset = Aidres(source_path=self.source_path)
-        attr = aidres_dataset.get_conversion_factor_polymerisation(self)
+        building_blocks = PetrochemicalBuildingBlocks(self.settings, self.source_path)
+        attr = building_blocks.get_conversion_factor_polymerisation(self, True)
         if self.settings.scenario.efficiency_improvements:
             attr.add_scenarios(
                 Scenario(

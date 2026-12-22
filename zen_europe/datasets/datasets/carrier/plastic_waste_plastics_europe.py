@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
-from zen_creator import SourceInformation
+from zen_creator import AssumptionInformation, SourceInformation
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
 from zen_creator.elements import ConversionTechnology, Element
@@ -62,6 +63,28 @@ CONVERSION_BY_COUNTRY = {
     "NL": 2.3,
 }
 CONVERSION_OTHER_COUNTRIES = 12.1
+# conversion of fossil-based plastics in the EU27+3 in 2022 in Mt by polymer, p. 50
+# (43.7 Mt in total); the report gives no polymer split of the circular plastics
+# (p. 51) and none per country
+FOSSIL_CONVERSION = {
+    "PP": 8.6,
+    "PE-LD, -LLD": 7.5,
+    "PE-HD, -MD": 5.7,
+    "PVC": 3.9,
+    "PET": 3.7,
+    "PUR": 3.6,
+    "PS-E": 1.4,
+    "PS": 1.3,
+    "PA": 0.8,
+    "ABS, ASA, SAN": 0.8,
+    "PMMA": 0.2,
+    "other thermosets": 3.2,
+    "other thermoplastics": 3.0,
+}
+POLYOLEFINS = ["PP", "PE-LD, -LLD", "PE-HD, -MD"]
+# polymers that cannot be remelted: thermosets, and PUR, which is mostly crosslinked
+# (foams, elastomers, coatings)
+THERMOSETS = ["PUR", "other thermosets"]
 
 
 class PlasticWastePlasticsEurope(Dataset[pd.Series]):
@@ -144,6 +167,35 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
         conversion.name = "plastics_conversion"
         return conversion
 
+    def get_fossil_conversion(self, polyolefins: bool) -> pd.Series:
+        """
+        Get the conversion of fossil-based plastics in the EU27+3 in 2022 in Mt per
+        polymer (p. 50): of the polyolefins (PP, PE-LD/-LLD, PE-HD/-MD) or of the
+        other polymers.
+        """
+        conversion = pd.Series(FOSSIL_CONVERSION, name="fossil_conversion")
+        return conversion[conversion.index.isin(POLYOLEFINS) == polyolefins]
+
+    def get_thermoplastic_share(self, polyolefins: bool) -> float:
+        """
+        Get the share of thermoplastics, which can be remelted, in the fossil
+        conversion of polyolefins (all) or of the other polymers (all but PUR and
+        the other thermosets), p. 50.
+        """
+        conversion = self.get_fossil_conversion(polyolefins)
+        return float(
+            conversion.drop(THERMOSETS, errors="ignore").sum() / conversion.sum()
+        )
+
+    def get_polyolefin_share(self) -> float:
+        """
+        Get the share of polyolefins (PP, PE-LD/-LLD, PE-HD/-MD) in the conversion
+        of fossil-based plastics in the EU27+3 in 2022: 21.8 of 43.7 Mt (p. 50).
+        """
+        return float(
+            self.get_fossil_conversion(True).sum() / sum(FOSSIL_CONVERSION.values())
+        )
+
     def get_waste_per_plastic_use(self) -> float:
         """
         Get the post-consumer plastic waste per ton of plastic use, in t/t: the
@@ -151,37 +203,62 @@ class PlasticWastePlasticsEurope(Dataset[pd.Series]):
         """
         return float(self.data["waste_collected"] / self.data["converted_demand"])
 
+    def get_stock_share(self) -> float:
+        """
+        Get the share of the plastic use that does not come back as collected
+        post-consumer waste in the same year, in t/t: it stays in use (stock),
+        leaves in exported goods or ends in waste streams that are not collected.
+        """
+        return 1.0 - self.get_waste_per_plastic_use()
+
     def get_conversion_factor_overproduction_use_plastic(
-        self, element: ConversionTechnology
+        self, element: ConversionTechnology, plastic: str = "plastic"
     ) -> Attribute:
         """
-        Get the conversion factor of overproduction_use_plastic: one ton of
-        plastic per ton of plastic use, and the plastic waste generated.
+        Get the conversion factor of the technology that splits `plastic` into its
+        use and its waste carrier: one ton of plastic per ton of plastic use, and one
+        ton of the waste carrier, which holds both the collected waste and the plastic
+        that stays in stock. The output carriers of `element` are the use and the
+        waste.
         """
-        waste = self.get_waste_per_plastic_use()
+        collected = self.get_waste_per_plastic_use()
+        stock = self.get_stock_share()
+        waste_carrier = cast(list[str], element.output_carrier.default_value)[1]
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
-                {"plastic": {"default_value": 1.0, "unit": "tproduct/tproduct"}},
+                {plastic: {"default_value": 1.0, "unit": "tproduct/tproduct"}},
                 {
-                    "plastic_waste": {
-                        "default_value": waste,
+                    waste_carrier: {
+                        "default_value": collected + stock,
                         "unit": "tproduct/tproduct",
                     }
                 },
             ],
             source=SourceInformation(
                 description=(
-                    "Dummy technology that splits plastic into plastic use and "
-                    "plastic waste. One ton of plastic gives one ton of plastic use "
-                    f"(assumption) and {waste:.3f} t of plastic waste: the "
-                    "post-consumer plastic waste collected in the EU27+3 in 2022 "
-                    "(32.3 Mt, p. 20) over the plastics converted (54.1 Mt, p. 62). "
-                    "The rest of the plastic stays in use (long-lived products), is "
-                    "exported in used goods or ends in waste streams that are not "
-                    "collected."
+                    f"Dummy technology that splits {plastic} into its use and "
+                    f"{waste_carrier}. One ton of plastic gives one ton of plastic use "
+                    f"(assumption) and one ton of {waste_carrier}: {collected:.3f} t "
+                    "of post-consumer waste, the waste collected in the EU27+3 in "
+                    "2022 (32.3 Mt, p. 20) over the plastics converted (54.1 Mt, "
+                    f"p. 62), and {stock:.3f} t that stays in use (long-lived "
+                    "products), is exported in used goods or ends in waste streams "
+                    "that are not collected. The stock leaves the model through the "
+                    "export of the waste, together with the landfill. The report "
+                    "gives no waste per polymer, so every polymer is assumed to give "
+                    "the same waste per ton."
                 ),
                 metadata=self.metadata,
             ),
+        )
+        attr.add_source(
+            AssumptionInformation(
+                description=(
+                    "The model does not keep the stock part from being recycled or "
+                    "burnt instead of exported; the yearly export cap only bounds "
+                    "landfill and stock together."
+                )
+            )
         )
         return attr

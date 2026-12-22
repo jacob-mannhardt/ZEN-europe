@@ -66,6 +66,9 @@ from .ICE_petrol import ICE_petrol
 from .lignite_CHP import LigniteCHP
 from .lignite_coal_plant import LigniteCoalPlant
 from .lng_terminal import LNGTerminal
+from .mechanical_recycling_non_olefin_plastic import (
+    MechanicalRecyclingNonOlefinPlastic,  # demandreductioncircularity
+)
 from .mechanical_recycling_plastic import (
     MechanicalRecyclingPlastic,  # demandreductioncircularity
 )
@@ -80,6 +83,12 @@ from .natural_gas_boiler_industry import NaturalGasBoilerIndustry
 from .natural_gas_CHP import NaturalGasCHP
 from .natural_gas_turbine import NaturalGasTurbine
 from .NG_DRI import NG_DRI
+from .non_olefin_plastic_waste_to_waste import (
+    NonOlefinPlasticWasteToWaste,  # demandreductioncircularity
+)
+from .non_olefin_polymerisation import (
+    NonOlefinPolymerisation,  # demandreductioncircularity
+)
 from .nuclear import Nuclear
 from .oil_boiler import OilBoiler
 from .oil_boiler_DH import OilBoilerDH
@@ -94,6 +103,9 @@ from .olefin_from_methanol import OlefinFromMethanol
 from .olefin_from_naphtha import OlefinFromNaphtha
 from .olefins_to_nonplastics import (
     OlefinsToNonplastics,  # demandreductioncircularity
+)
+from .overproduction_use_non_olefin_plastic import (
+    OverproductionUseNonOlefinPlastic,  # demandreductioncircularity
 )
 from .overproduction_use_plastic import (
     OverproductionUsePlastic,  # demandreductioncircularity
@@ -179,6 +191,10 @@ __all__ = [
     "ChemicalRecyclingPlastic",  # demandreductioncircularity
     "PlasticWasteToWaste",  # demandreductioncircularity
     "OlefinsToNonplastics",  # demandreductioncircularity
+    "NonOlefinPolymerisation",  # demandreductioncircularity
+    "OverproductionUseNonOlefinPlastic",  # demandreductioncircularity
+    "MechanicalRecyclingNonOlefinPlastic",  # demandreductioncircularity
+    "NonOlefinPlasticWasteToWaste",  # demandreductioncircularity
     "HaberBosch",
     "CementProduction",
     "ClinkerToCement",  # demandreductioncircularity

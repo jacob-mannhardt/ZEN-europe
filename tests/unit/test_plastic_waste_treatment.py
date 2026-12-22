@@ -58,24 +58,30 @@ def test_mechanical_recycling_cap_is_today_s_share(default_model: Model) -> None
     assert recycling["DE"] == pytest.approx(0.37)
 
 
-def test_plastic_waste_export_is_today_s_landfilled_amount(
+def test_plastic_waste_export_is_today_s_landfill_plus_the_stock(
     default_model: Model,
 ) -> None:
-    """Free export, limited per year to the plastic waste landfilled in 2022: plastic
-    use times the waste per plastic use times the landfill share."""
+    """Free export, limited per year to the plastic waste landfilled in 2022 (plastic
+    use times the waste per plastic use times the landfill share) plus the plastic
+    of the year's use that stays in stock."""
     carrier = PlasticWaste(model=default_model)
     carrier._build_attribute("availability_export")
     carrier._build_attribute("availability_export_yearly")
     assert carrier.availability_export.default_value == float("inf")
     assert carrier.price_export.default_value == 0.0
-    yearly = cast(pd.Series, carrier.availability_export_yearly.df)
+    yearly = cast(pd.DataFrame, carrier.availability_export_yearly.df)
     use = OlefinDemand(default_model.settings, default_model.source_path)
-    plastic_use = use._get_plastic_use(carrier)[0] * Constants.HOURS_PER_YEAR
+    plastic_use, growth = use._get_plastic_use(carrier)
+    plastic_use = plastic_use * Constants.HOURS_PER_YEAR
     waste = 32.3 / 54.1
-    assert yearly["EL"] == pytest.approx(
-        plastic_use["EL"] * waste * TREATMENT_SHARES.loc["EL", "landfill"]
-    )
-    assert yearly["NL"] == pytest.approx(0.0)
+    landfill = cast(float, TREATMENT_SHARES.loc["EL", "landfill"])
+    for year in (yearly.index[0], yearly.index[-1]):
+        stock = (1 - waste) * cast(float, growth.loc[year])
+        export = cast(pd.Series, yearly.loc[year])
+        assert export["EL"] == pytest.approx(
+            plastic_use["EL"] * (waste * landfill + stock)
+        )
+        assert export["NL"] == pytest.approx(plastic_use["NL"] * stock)
 
 
 def test_chemical_recycling_cap_is_today_s_chemical_share(

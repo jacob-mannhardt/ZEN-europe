@@ -30,6 +30,16 @@ COUNTRY_CAPACITY = {
 }
 # installed chemical recycling capacity in Mt/a, 2023, p. 2, included in the total
 CHEMICAL_CAPACITY = 0.15
+# share of the polyolefin streams in the installed input capacity, 2023, p. 3: "PO
+# films [...] around 26% of the total", rigid PP and HDPE "more than 26% [...] with a
+# similar split between both polymers" (13% each in the chart). The chemical capacity
+# is part of the mixed plastics, not of these streams
+POLYOLEFIN_SHARES = {"PO films": 0.26, "PP": 0.13, "HDPE": 0.13}
+# share of the streams of other polymers in the installed input capacity, 2023, p. 3:
+# PET 24% ("almost 3.2 million tonnes", including about 0.1 Mt of trays), PVC 9%
+# ("over 1.1 million tonnes") and PS/EPS 2%; the mixed plastics (7%) and the plastics
+# from end-of-life vehicles and electronics (6%) are left out
+NON_OLEFIN_SHARES = {"PET": 0.24, "PVC": 0.09, "PS/EPS": 0.02}
 
 
 class PlasticsRecyclersEurope(Dataset[pd.Series]):
@@ -99,3 +109,14 @@ class PlasticsRecyclersEurope(Dataset[pd.Series]):
         """Share of chemical recycling in the installed capacity of the last year of
         the data; the rest is mechanical recycling."""
         return CHEMICAL_CAPACITY / float(self.data.iloc[-1])
+
+    def get_polyolefin_share(self) -> float:
+        """Share of the polyolefin streams (PO films, PP, HDPE) in the installed
+        recycling input capacity of the last year of the data, all mechanical."""
+        return sum(POLYOLEFIN_SHARES.values())
+
+    def get_non_olefin_share(self) -> float:
+        """Share of the streams of other polymers than polyolefins (PET, PVC,
+        PS/EPS) in the installed recycling input capacity of the last year of the
+        data, all mechanical."""
+        return sum(NON_OLEFIN_SHARES.values())

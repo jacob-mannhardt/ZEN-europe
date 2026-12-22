@@ -52,6 +52,13 @@ DEMAND_FACTORS: dict[str, dict[str, float]] = {
         # table but not in the thesis runs, added here (see the Excel overview)
         CRISIS: 0.92,
     },
+    # the same factors for the plastics other than polyolefins (PVC, PET, PS, PUR,
+    # ...): the sources give one factor for all plastics
+    "non_olefin_plastic_use": {
+        INDUSTRIAL_CIRCULAR_PUSH: 0.95,
+        CONSUMER_DEMAND_REDUCTION: 0.85,
+        CRISIS: 0.92,
+    },
     # demandreductioncircularity: other final demands
     "kerosene": {
         # aircraft efficiency, aviation not modelled explicitly: -19.6% (IEA Net

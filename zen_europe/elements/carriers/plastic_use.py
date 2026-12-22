@@ -19,7 +19,8 @@ from zen_europe.utils.demand_sensitivity import demand_sensitivity_scenarios
 class PlasticUse(Carrier):
     """Plastic use carrier class.
 
-    Final plastic demand of each country, met by overproduction_use_plastic.
+    Final demand of polyolefins (PE and PP) of each country, the plastics made from
+    olefins, met by overproduction_use_plastic.
     """
 
     name: str = "plastic_use"

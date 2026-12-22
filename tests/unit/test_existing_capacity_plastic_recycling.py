@@ -21,9 +21,11 @@ from zen_europe.elements.conversion_technologies.mechanical_recycling_plastic im
     MechanicalRecyclingPlastic,
 )
 
-# PRE 2023: 13.2 Mt installed input capacity, of which 0.15 Mt chemical
+# PRE 2023: 13.2 Mt installed input capacity, of which 0.15 Mt chemical and 52% in
+# the polyolefin streams (PO films 26%, PP 13%, HDPE 13%)
 INSTALLED_CAPACITY_2023 = 13.2
 CHEMICAL_CAPACITY_2023 = 0.15
+POLYOLEFIN_SHARE_2023 = 0.26 + 0.13 + 0.13
 # t of plastic waste per t of plastic, the inverse of the mean yield of PP, PS and PE
 # films (Larrain et al. 2021, Table 6), and per MWh of pyrolysis oil, 49% yield at
 # 38.4 MJ/kg (Stallkamp et al. 2024)
@@ -74,7 +76,7 @@ def test_named_countries_get_the_mean_of_their_range(
         (
             MechanicalRecyclingPlastic,
             "mechanical",
-            1 - CHEMICAL_CAPACITY_2023 / INSTALLED_CAPACITY_2023,
+            POLYOLEFIN_SHARE_2023,
         ),
         (
             ChemicalRecyclingPlastic,

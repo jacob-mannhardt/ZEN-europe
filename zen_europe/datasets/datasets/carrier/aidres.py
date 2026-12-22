@@ -204,6 +204,13 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         """
         return 20.1 / Constants.GJ_PER_MWH
 
+    def get_energy_density_light_naphtha(self) -> float:
+        """
+        Get the lower heating value of light naphtha, 12.47 kWh/kg (Table 9), in
+        MWh/t.
+        """
+        return 12.47
+
     def get_conversion_factors_aidres(self, technology: str) -> dict[str, float]:
         """
         Get the conversion factors from the Aidres dataset.
@@ -286,7 +293,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         # demandreductioncircularity: new method, polymerisation
 
     def get_conversion_factor_polymerisation(
-        self, element: ConversionTechnology
+        self, element: ConversionTechnology, olefin_per_plastic: float
     ) -> Attribute:
         """
         Get the conversion factor of polymerisation (olefin to plastic).
@@ -294,7 +301,12 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         Electricity and heat follow the Aidres reference route for polyethylene
         (Table 34, (NG) PE-REF): 0.49 GJ electricity and 0.29 GJ natural gas per t of
         polyethylene. The natural gas raises low-pressure steam, modelled as heat at
-        150-200 °C. One ton of olefin per ton of plastic is an assumption.
+        150-200 °C. The olefin per t of plastic comes from another source, which the
+        caller adds.
+
+        Args:
+            element: The polymerisation technology.
+            olefin_per_plastic: The olefin input in t per t of plastic.
 
         Returns:
             Attribute: The conversion factor of polymerisation.
@@ -304,7 +316,12 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
-                {"olefin": {"default_value": 1.0, "unit": "tproduct/tproduct"}},
+                {
+                    "olefin": {
+                        "default_value": olefin_per_plastic,
+                        "unit": "tproduct/tproduct",
+                    }
+                },
                 {"electricity": {"default_value": electricity, "unit": "GWh/tproduct"}},
                 {
                     "heat_industry_150_200": {
@@ -317,8 +334,8 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
                 description=(
                     "Polymerisation needs 0.49 GJ of electricity and 0.29 GJ of "
                     "natural gas per t of plastic, from the Aidres reference route "
-                    "for polyethylene (Table 34, PE-REF), and one t of olefin per t "
-                    "of plastic. The natural gas raises low-pressure steam for "
+                    "for polyethylene (Table 34, PE-REF). The natural gas raises "
+                    "low-pressure steam for "
                     "degassing, recycle and fractionation; the reactors themselves "
                     "are exothermic and cooled. It is modelled as industrial heat at "
                     "150-200 °C."

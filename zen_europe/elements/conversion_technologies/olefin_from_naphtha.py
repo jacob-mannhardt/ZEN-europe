@@ -3,6 +3,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from zen_europe.datasets.dataset_collections.olefin_demand import OlefinDemand
+from zen_europe.datasets.dataset_collections.petrochemical_building_blocks import (
+    PetrochemicalBuildingBlocks,
+)
 from zen_europe.datasets.datasets.carrier.aidres import Aidres
 
 if TYPE_CHECKING:
@@ -104,25 +107,13 @@ class OlefinFromNaphtha(ConversionTechnology):
         """
         Return the conversion factor of olefin from naphtha.
 
+        demandreductioncircularity: the naphtha per t of building blocks is the net
+        feed of the European steam crackers and refineries, not the AIDRES value.
         """
-        attr = self.conversion_factor
-        aidres_dataset = Aidres(source_path=self.source_path)
-        cf_dict = aidres_dataset.get_conversion_factors_aidres(self.name)
-        cf = [
-            {
-                carrier: {"default_value": value, "unit": "GWh/tproduct"}
-                for carrier, value in cf_dict.items()
-            }
-        ]
-        source = SourceInformation(
-            description=(
-                "The conversion factor of olefin from naphtha is obtained "
-                "from the Aidres dataset (Table 32, NTO-to-olefin route)."
-            ),
-            metadata=aidres_dataset.metadata,
+        building_blocks = PetrochemicalBuildingBlocks(
+            settings=self.settings, source_path=self.source_path
         )
-        attr.set_data(default_value=cf, source=source)
-        return attr
+        return building_blocks.get_conversion_factor_olefin_from_naphtha(self)
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """

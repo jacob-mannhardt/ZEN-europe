@@ -35,6 +35,13 @@ from .lng import LNG
 from .methanol import Methanol
 from .naphtha import Naphtha
 from .natural_gas import NaturalGas
+from .non_olefin_plastic import NonOlefinPlastic  # demandreductioncircularity
+from .non_olefin_plastic_use import (
+    NonOlefinPlasticUse,  # demandreductioncircularity
+)
+from .non_olefin_plastic_waste import (
+    NonOlefinPlasticWaste,  # demandreductioncircularity
+)
 from .non_plastic_olefins import NonPlasticOlefins  # demandreductioncircularity
 from .oil import Oil
 from .olefin import Olefin
@@ -91,6 +98,9 @@ __all__ = [
     "PlasticUse",  # demandreductioncircularity
     "PlasticWaste",  # demandreductioncircularity
     "NonPlasticOlefins",  # demandreductioncircularity
+    "NonOlefinPlastic",  # demandreductioncircularity
+    "NonOlefinPlasticUse",  # demandreductioncircularity
+    "NonOlefinPlasticWaste",  # demandreductioncircularity
     "Kerosene",
     "Shipping",
     "LNG",
