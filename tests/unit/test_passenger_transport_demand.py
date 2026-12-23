@@ -14,9 +14,10 @@ from zen_europe.datasets.dataset_collections.passenger_transport_demand import (
     PASSENGER_MODES,
     PassengerTransportDemand,
 )
-from zen_europe.datasets.datasets.carrier.sustainable_smart_mobility_strategy import (
-    SustainableSmartMobilityStrategy,
+from zen_europe.datasets.datasets.carrier.compact_cities_mason import (
+    CompactCitiesMason,
 )
+from zen_europe.datasets.datasets.carrier.urban_centres_ghsl import UrbanCentresGhsl
 from zen_europe.elements.carriers import (
     BusMileage,
     PassengerMileage,
@@ -27,6 +28,8 @@ from zen_europe.utils.circularity_demand_reduction_scenarios import (
     COMPACT_CITIES,
     CONSUMER_DEMAND_REDUCTION,
 )
+
+from .conftest import RAW_DATA_PATH
 
 NODES = ["CH", "DE", "PL"]
 
@@ -76,24 +79,43 @@ def test_compact_cities_shift_keeps_the_total(carriers: dict[str, Carrier]) -> N
         assert total[year].to_numpy() == pytest.approx(first.to_numpy())
 
 
-def test_compact_cities_doubles_rail_by_the_milestone_year(
+def test_compact_cities_shift_follows_the_density_of_the_cities(
     carriers: dict[str, Carrier],
 ) -> None:
-    """Trams/metros and trains grow linearly from the first model year to the
-    milestone year of the strategy and stay constant after it; buses keep their
-    passenger-km."""
-    strategy = SustainableSmartMobilityStrategy()
-    milestone = strategy.get_milestone_year()
-    first = carriers[PASSENGER_MODES[0]].settings.time.years[0]
-    pkm = _pkm_per_year(carriers, COMPACT_CITIES).groupby(level="year").sum()
-    growth = pkm["train_mileage"] / pkm.loc[first, "train_mileage"] - 1
-    assert growth[first] == pytest.approx(0)
-    assert growth[milestone] == pytest.approx(strategy.get_high_speed_rail_growth())
-    assert growth[milestone + 5] == pytest.approx(growth[milestone])
-    assert growth[first + 2] == pytest.approx(
-        growth[milestone] * 2 / (milestone - first)
+    """The cars lose the urban share (75%) of their reduced passenger-km times the
+    shift of the country, the weighted modal shift of Mason et al. per density
+    category; it grows with the years and is higher where the cities are denser."""
+    car = carriers[PASSENGER_MODES[0]]
+    mason = CompactCitiesMason()
+    centres = UrbanCentresGhsl(RAW_DATA_PATH)
+    years = list(car.settings.time.years)
+    shifts = pd.DataFrame({year: mason.get_modal_shift(year) for year in years})
+    shift = centres.get_population_shares(NODES, list(shifts.index)) @ shifts
+    reference = _pkm_per_year(carriers, "none")["passenger_mileage"]
+    compact = _pkm_per_year(carriers, COMPACT_CITIES)["passenger_mileage"]
+    lost = 1 - compact / reference
+    for node in NODES:
+        expected = 0.75 * (1 - 0.89) + 0.75 * 0.89 * shift.loc[node].to_numpy()
+        assert lost.loc[node].to_numpy() == pytest.approx(expected)
+        assert lost.loc[node].is_monotonic_increasing
+    by_node = shift[2050].to_dict()
+    assert by_node["PL"] > by_node["DE"]
+
+
+def test_compact_cities_public_modes_grow_by_the_same_share(
+    carriers: dict[str, Carrier],
+) -> None:
+    """Buses, trams/metros and trains take over the shifted passenger-km, each
+    growing by the same share of its own passenger-km on top of its demand factor."""
+    reference = _pkm_per_year(carriers, "none")
+    compact = _pkm_per_year(carriers, COMPACT_CITIES)
+    ratio = compact / reference
+    growth = ratio[["bus_mileage", "tram_metro_mileage", "train_mileage"]].sub(
+        [0.89, 0.89, 1.0], axis=1
     )
-    assert pkm["bus_mileage"].nunique() == 1
+    assert (growth.iloc[:, 0] > 0).all()
+    for mode in growth.columns:
+        assert growth[mode].to_numpy() == pytest.approx(growth.iloc[:, 0].to_numpy())
 
 
 def test_no_shift_where_there_is_no_rail(model: Model) -> None:

@@ -343,11 +343,17 @@ name that adds them: ``compact_cities``, ``industrial_circular_push``,
 ``efficiency_improvements`` and ``consumer_demand_reduction`` are on by default,
 ``crisis`` is off. The factors of the scenarios are listed in
 ``zen_europe/utils/circularity_demand_reduction_scenarios.py``. In passenger
-transport, ``compact_cities`` lowers urban transport (walking and cycling) and
-``consumer_demand_reduction`` lowers all modes; on top, both shift
-passenger-km from the cars to trains and trams/metros. The shift ramps up to
-2030, the year of the modal shift milestones of the EU Sustainable and Smart
-Mobility Strategy, and stays constant after it (see
+transport, ``compact_cities`` lowers urban transport by 11% (walking, cycling and
+telecommuting) and ``consumer_demand_reduction`` lowers all modes. On top,
+``compact_cities`` shifts a share of the urban car passenger-km to buses,
+trams/metros and trains, which all grow by the same share of their own
+passenger-km. The share of a country follows from the density of its cities: the
+modal shift per density category of Mason et al. (ITDP, 2021), weighted by the
+urban population in each category (GHS Urban Centre Database). It grows linearly
+from 0 in 2015 to the values of 2030 and 2050. ``consumer_demand_reduction``
+shifts passenger-km from the cars to trains and trams/metros, ramping up to 2030,
+the year of the modal shift milestones of the EU Sustainable and Smart Mobility
+Strategy, and stays constant after it (see
 ``zen_europe/datasets/dataset_collections/passenger_transport_demand.py``).
 
 ``run_default_scenario`` does not add any scenario, but it decides whether

@@ -22,7 +22,11 @@ from zen_europe.datasets.datasets.technology.standardisierte_bewertung import (
     StandardisierteBewertung,
 )
 from zen_europe.elements.carriers import TrainMileage
-from zen_europe.elements.conversion_technologies import Bus_ICE_diesel, Train
+from zen_europe.elements.conversion_technologies import (
+    Bus_ICE_diesel,
+    Train,
+    TramMetro,
+)
 
 
 def _inflation(model: Model, money_year: int) -> float:
@@ -54,6 +58,17 @@ def test_train_maintenance_is_per_t_of_the_reference_train(model: Model) -> None
     ).get_train_maintenance()
     assert per_year == pytest.approx(390 * 98)
     assert per_km == pytest.approx(5.8 * 98 / 1000)
+
+
+def test_lifetimes_come_from_their_sources(model: Model) -> None:
+    """Buses live 12 years (Cooney et al. 2013); trams, metros and regional trains
+    30 years, the useful life of urban and regional rail in Table B-15 of the
+    Standardisierte Bewertung."""
+    model.settings = Settings()
+    vehicles = PublicTransportVehicles(source_path=model.source_path)
+    for element_cls, years in ((Bus_ICE_diesel, 12), (TramMetro, 30), (Train, 30)):
+        element = element_cls(model=model)
+        assert vehicles.get_lifetime(element).default_value == years
 
 
 def test_public_transport_rows_are_read_below_their_header() -> None:

@@ -111,10 +111,9 @@ POLYMERISATION_ENERGY_FACTOR = 0.85
 # dataset_collections/passenger_transport_demand.py. Factors on the demand of
 # urban transport (trips below 100 km: buses, trams/metros and the urban share of
 # the cars) and regional transport (trains and the regional share of the cars),
-# per scenario
+# per scenario. Compact cities is not listed: its reduction (-11%, Mason et al.
+# [108]) and its modal shift come from the dataset CompactCitiesMason
 PASSENGER_DEMAND_FACTORS: dict[str, dict[str, float]] = {
-    # compact city design, more walking and cycling: -11% (Mason et al. [108])
-    COMPACT_CITIES: {"urban": 0.89},
     # remote work, trip avoidance, fewer commutes and business trips: -10% (EEA
     # 2022 [135], Walsh et al. [136], ICCT [137])
     CONSUMER_DEMAND_REDUCTION: {"urban": 0.90, "regional": 0.90},
@@ -124,8 +123,7 @@ PASSENGER_DEMAND_FACTORS: dict[str, dict[str, float]] = {
 }
 # consumer demand reduction: a slight modal shift on top of the reduction, the
 # passenger-km of trains and trams/metros grow by 20% by 2030 and the cars lose
-# the same passenger-km (compact cities: the growth of high-speed rail in the EU
-# Sustainable and Smart Mobility Strategy, see SustainableSmartMobilityStrategy)
+# the same passenger-km
 CONSUMER_RAIL_GROWTH = 0.2
 # efficiency improvements: factor on the energy input per passenger-km
 TRANSPORT_EFFICIENCY_FACTORS: dict[str, float] = {

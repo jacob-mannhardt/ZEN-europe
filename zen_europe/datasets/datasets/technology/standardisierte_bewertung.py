@@ -11,15 +11,17 @@ from zen_creator.datasets.datasets.metadata import MetaData
 
 class StandardisierteBewertung(Dataset[pd.DataFrame]):
     """
-    Dataset class for the maintenance costs of public transport vehicles from the
-    German federal appraisal method for public transport investments
-    (Standardisierte Bewertung, Version 2016+, Anhang 1).
+    Dataset class for the maintenance costs and the lifetime of public transport
+    vehicles from the German federal appraisal method for public transport
+    investments (Standardisierte Bewertung, Version 2016+, Anhang 1).
 
     Table B-12 gives the time-dependent maintenance of buses per vehicle and year;
     Table B-11 that of rail vehicles per t of empty mass and year
     and per 1,000 t-km. Table D-1 gives reference electric multiple units with their
-    seats, price and empty mass. All values are in Euro of 2016, the price basis of
-    the method (Verfahrensanleitung, glossary "Preisstand").
+    seats, price and empty mass. Table B-15 gives the useful life ("Nutzungsdauer") of
+    urban rail (ÖSPV-Schiene: tram, light rail and metro) and of regional rail
+    (SPNV). All costs are in Euro of 2016, the price basis of the method
+    (Verfahrensanleitung, glossary "Preisstand").
     """
 
     name = "standardisierte_bewertung"
@@ -61,9 +63,13 @@ class StandardisierteBewertung(Dataset[pd.DataFrame]):
         """Maintenance per vehicle type: time-dependent (Euro per vehicle and year
         for buses, per t of empty mass and year for rail vehicles) and mileage-
         dependent (Euro per 1,000 t-km for rail vehicles), and the reference train of
-        Table D-1."""
+        Table D-1; and the useful life in years of urban and regional rail."""
         return pd.DataFrame.from_dict(
             {
+                # Table B-15, useful life in years of urban rail (tram, light rail,
+                # metro) and of regional rail
+                "ÖSPV-Schiene": {"lifetime": 30.0},
+                "SPNV": {"lifetime": 30.0},
                 # Table B-12, articulated bus (diesel and battery)
                 "Gelenkbus": {"maintenance_time": 9600.0},
                 "Gelenkbus (Batterie)": {"maintenance_time": 12800.0},
@@ -90,6 +96,11 @@ class StandardisierteBewertung(Dataset[pd.DataFrame]):
         """Get the time-dependent maintenance of a bus in Euro per vehicle and
         year."""
         return float(cast(float, self.data.loc[vehicle_type, "maintenance_time"]))
+
+    def get_lifetime(self, vehicle_type: str) -> int:
+        """Get the useful life of a rail vehicle in years: "ÖSPV-Schiene" for trams
+        and metros, "SPNV" for regional trains."""
+        return int(cast(float, self.data.loc[vehicle_type, "lifetime"]))
 
     def get_train_maintenance(self) -> tuple[float, float]:
         """Get the maintenance of the reference electric multiple unit in Euro per

@@ -15,8 +15,9 @@ h), so that
 Purchase costs: Sistig et al. (2025) for buses, Guerrieri (2019) for trams, the
 Bombardier contract of 2014 for regional trains. Maintenance: Sistig et al. per
 vehicle-km of buses, the Standardisierte Bewertung (2016+) per year of buses and for
-regional trains. Costs are converted from the money year of their dataset to the
-price year.
+regional trains. Lifetimes: Cooney et al. (2013) for buses, the Standardisierte
+Bewertung for trams/metros and trains. Costs are converted from the money year of
+their dataset to the price year.
 """
 
 from __future__ import annotations
@@ -46,12 +47,12 @@ from zen_europe.datasets.datasets.technology.standardisierte_bewertung import (
 )
 from zen_europe.datasets.datasets.technology.train_bombardier import TrainBombardier
 from zen_europe.datasets.datasets.technology.tram_guerrieri import TramGuerrieri
-from zen_europe.datasets.datasets.technology.tram_mondal import TramMondal
 from zen_europe.utils.constants import Constants
 
 BUSES = ("bus_ICE_diesel", "bus_BEV")
-# assumed lifetime of a regional train in years
-TRAIN_LIFETIME = 45
+# rail type of the Standardisierte Bewertung (Table B-15) for the lifetime: urban rail
+# (ÖSPV-Schiene) for trams and metros, regional rail (SPNV) for trains
+_RAIL_TYPE = {"tram_metro": "ÖSPV-Schiene", "train": "SPNV"}
 # opex of trams/metros without a source (values of the MSc thesis of U. Bhagole):
 # variable in Euro/pkm, fixed in Euro/(pkm/h) and year
 TRAM_OPEX_VARIABLE = 0.020
@@ -99,7 +100,6 @@ class PublicTransportVehicles(DatasetCollection):
             "standardisierte_bewertung": StandardisierteBewertung(self.source_path),
             "cooney": BusCooney(self.source_path),
             "guerrieri": TramGuerrieri(self.source_path),
-            "mondal": TramMondal(self.source_path),
             "bombardier": TrainBombardier(self.source_path),
             "ecb_inflation": ECBInflation(self.source_path),
         }
@@ -329,23 +329,18 @@ class PublicTransportVehicles(DatasetCollection):
                     metadata=self._metadata("cooney"),
                 ),
             )
-        if element.name == "tram_metro":
-            mondal = cast(TramMondal, self.data["mondal"])
-            return attr.set_data(
-                default_value=mondal.get_lifetime(element.name),
-                unit="1",
-                source=SourceInformation(
-                    description="Lifetime of trams and metros.",
-                    metadata=self._metadata("mondal"),
-                ),
-            )
+        standardisierte = cast(
+            StandardisierteBewertung, self.data["standardisierte_bewertung"]
+        )
+        rail_type = _RAIL_TYPE[element.name]
         return attr.set_data(
-            default_value=TRAIN_LIFETIME,
+            default_value=standardisierte.get_lifetime(rail_type),
             unit="1",
-            source=AssumptionInformation(
+            source=SourceInformation(
                 description=(
-                    f"Lifetime of a regional train of {TRAIN_LIFETIME} years "
-                    "(assumption)."
-                )
+                    f"Lifetime of {element.name}: the useful life of rail type "
+                    f"{rail_type} (Table B-15) of the Standardisierte Bewertung."
+                ),
+                metadata=self._metadata("standardisierte_bewertung"),
             ),
         )

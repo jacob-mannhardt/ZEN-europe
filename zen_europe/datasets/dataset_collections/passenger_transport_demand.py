@@ -14,12 +14,16 @@ The scenarios change the demand of each mode:
   and crisis on all transport), taken for urban transport (buses, trams/metros),
   regional transport (trains) or both (cars, 75% urban and 25% regional after the
   car mileage on trips below and above 100 km in MiD 2017).
-- modal shift on top (compact cities, consumer demand reduction): the
-  passenger-km of trams/metros and trains grow by a share of their own
-  passenger-km and the cars lose the same passenger-km; the buses keep theirs.
-  The shift ramps up linearly from 0 in the first model year to the milestone
-  year of the EU Sustainable and Smart Mobility Strategy (2030) and stays
-  constant after it.
+- modal shift on top, consumer demand reduction: the passenger-km of trams/metros
+  and trains grow by a share of their own passenger-km and the cars lose the same
+  passenger-km; the buses keep theirs. The shift ramps up linearly from 0 in the
+  first model year to the milestone year of the EU Sustainable and Smart
+  Mobility Strategy (2030) and stays constant after it.
+- modal shift on top, compact cities: a share of the urban car passenger-km
+  shifts to buses, trams/metros and trains, which all grow by the same share of
+  their own passenger-km. The share of a country is the modal shift of each
+  density category of Mason et al. (ITDP, 2021), weighted by the share of the
+  urban population of the country in cities of that density (GHS-UCDB).
 """
 
 from __future__ import annotations
@@ -55,6 +59,9 @@ from zen_europe.datasets.datasets.carrier.car_driving_profile_ramp_mobility impo
 from zen_europe.datasets.datasets.carrier.car_trip_distance_mid import (
     CarTripDistanceMiD,
 )
+from zen_europe.datasets.datasets.carrier.compact_cities_mason import (
+    CompactCitiesMason,
+)
 from zen_europe.datasets.datasets.carrier.dft_national_travel_survey import (
     DfTNationalTravelSurvey,
 )
@@ -67,6 +74,7 @@ from zen_europe.datasets.datasets.carrier.statistical_pocketbook_transport impor
 from zen_europe.datasets.datasets.carrier.sustainable_smart_mobility_strategy import (
     SustainableSmartMobilityStrategy,
 )
+from zen_europe.datasets.datasets.carrier.urban_centres_ghsl import UrbanCentresGhsl
 from zen_europe.utils.circularity_demand_reduction_scenarios import (
     COMPACT_CITIES,
     CONSUMER_DEMAND_REDUCTION,
@@ -123,6 +131,8 @@ class PassengerTransportDemand(DatasetCollection):
             "national_travel_survey": DfTNationalTravelSurvey(self.source_path),
             "standard_load_profiles": StandardLoadProfiles(self.source_path),
             "mobility_strategy": SustainableSmartMobilityStrategy(self.source_path),
+            "compact_cities": CompactCitiesMason(self.source_path),
+            "urban_centres": UrbanCentresGhsl(self.source_path),
         }
 
     # -------- annual passenger-km ------------------
@@ -209,31 +219,37 @@ class PassengerTransportDemand(DatasetCollection):
     def _get_scenarios(self, element: Carrier) -> list[Scenario]:
         """The demand scenarios of a mode that are switched on and change it."""
         scenario_settings = element.settings.scenario
-        strategy = cast(
-            SustainableSmartMobilityStrategy, self.data["mobility_strategy"]
-        )
-        growths = {
-            COMPACT_CITIES: strategy.get_high_speed_rail_growth(),
-            CONSUMER_DEMAND_REDUCTION: CONSUMER_RAIL_GROWTH,
-        }
+        growths = {CONSUMER_DEMAND_REDUCTION: CONSUMER_RAIL_GROWTH}
         scenarios = []
-        for name in dict.fromkeys([*growths, *PASSENGER_DEMAND_FACTORS]):
+        for name in dict.fromkeys(
+            [COMPACT_CITIES, *growths, *PASSENGER_DEMAND_FACTORS]
+        ):
             if not getattr(scenario_settings, name):
                 continue
             factor = self._get_demand_factor(element.name, name)
             growth = growths.get(name, 0.0)
-            if growth == 0 or element.name not in [CAR, *_SHIFT_MODES]:
+            if name == COMPACT_CITIES:
+                variation = self._get_compact_cities_variation(element, factor)
+                scenarios.append(Scenario(name, yearly_variations_df=variation))
+            elif growth == 0 or element.name not in [CAR, *_SHIFT_MODES]:
                 if factor != 1:
                     scenarios.append(Scenario(name, file_op=factor))
-                continue
-            variation = self._get_yearly_variation(element, factor, growth)
-            scenarios.append(Scenario(name, yearly_variations_df=variation))
+            else:
+                variation = self._get_yearly_variation(element, factor, growth)
+                scenarios.append(Scenario(name, yearly_variations_df=variation))
         return scenarios
+
+    def _get_factors(self, scenario: str) -> dict[str, float]:
+        """The demand factors of a scenario on urban and regional transport."""
+        if scenario == COMPACT_CITIES:
+            mason = cast(CompactCitiesMason, self.data["compact_cities"])
+            return {"urban": 1 - mason.get_demand_reduction()}
+        return PASSENGER_DEMAND_FACTORS.get(scenario, {})
 
     def _get_demand_factor(self, mode: str, scenario: str) -> float:
         """The factor of a scenario on the demand of a mode: the urban or the
         regional factor, for the cars weighted by their share in each."""
-        factors = PASSENGER_DEMAND_FACTORS.get(scenario, {})
+        factors = self._get_factors(scenario)
         if mode == CAR:
             mid = cast(CarTripDistanceMiD, self.data["car_trip_distance_mid"])
             return sum(
@@ -270,10 +286,53 @@ class PassengerTransportDemand(DatasetCollection):
         variation = factor + growth * pd.DataFrame(
             np.outer(relative, ramp), index=relative.index, columns=ramp.index
         )
+        return self._stack_variation(variation)
+
+    @staticmethod
+    def _stack_variation(variation: pd.DataFrame) -> pd.DataFrame:
+        """A variation per node (rows) and year (columns) as the yearly variation
+        attribute."""
         variation.index.name = "node"
         variation.columns.name = "year"
         stacked = cast(pd.Series, variation.stack())
         return stacked.rename("demand_yearly_variation").to_frame()
+
+    def _get_compact_cities_variation(
+        self, element: Carrier, factor: float
+    ) -> pd.DataFrame:
+        """
+        The yearly variation of the demand of a mode in compact cities, per node
+        and year.
+
+        The urban car passenger-km, after the demand reduction, shift by the
+        modal shift of the country (the shift of each density category weighted
+        by the urban population in cities of that density). The buses,
+        trams/metros and trains take them over in proportion to their own
+        passenger-km, all by the same share of it. Without public transport in a
+        node, its cars keep their passenger-km.
+        """
+        years = list(element.settings.time.years)
+        nodes = list(element.model.config.system.set_nodes)
+        mason = cast(CompactCitiesMason, self.data["compact_cities"])
+        centres = cast(UrbanCentresGhsl, self.data["urban_centres"])
+        mid = cast(CarTripDistanceMiD, self.data["car_trip_distance_mid"])
+        shifts = pd.DataFrame({year: mason.get_modal_shift(year) for year in years})
+        shares = centres.get_population_shares(nodes, list(shifts.index))
+        car = self.get_annual_demand(CAR, element)
+        public = cast(
+            pd.Series, sum(self.get_annual_demand(m, element) for m in _PUBLIC_MODES)
+        )
+        urban_car = (
+            car
+            * mid.get_car_share("urban")
+            * self._get_factors(COMPACT_CITIES)["urban"]
+        )
+        shifted = (shares @ shifts).mul(urban_car * (public > 0), axis=0)
+        relative = shifted.div(car if element.name == CAR else public, axis=0)
+        relative = relative.fillna(0.0)
+        return self._stack_variation(
+            factor + relative * (-1 if element.name == CAR else 1)
+        )
 
     def _describe_scenarios(self) -> AssumptionInformation:
         """Describe the passenger transport demand scenarios."""
@@ -282,26 +341,32 @@ class PassengerTransportDemand(DatasetCollection):
         )
         year = strategy.get_milestone_year()
         factors = "; ".join(
-            f"{scenario}: {by_type}"
-            for scenario, by_type in PASSENGER_DEMAND_FACTORS.items()
+            f"{scenario}: {self._get_factors(scenario)}"
+            for scenario in dict.fromkeys([COMPACT_CITIES, *PASSENGER_DEMAND_FACTORS])
         )
         return AssumptionInformation(
             description=(
-                "Demand factors in all years (compact cities: walking and "
-                "cycling; consumer demand reduction: remote work and trip "
-                "avoidance; crisis: 2020 vs 2019), urban for buses and "
+                "Demand factors in all years (compact cities: walking, cycling "
+                "and telecommuting; consumer demand reduction: remote work and "
+                "trip avoidance; crisis: 2020 vs 2019), urban for buses and "
                 "trams/metros, regional for trains, both for the cars by their "
-                f"share in each: {factors}. On top of them a modal shift: in "
-                "compact cities, the passenger-km of trams/metros and trains grow "
-                f"by {strategy.get_high_speed_rail_growth():.0%} of their "
-                f"passenger-km in the time series year by {year}, as high-speed "
-                "rail traffic in the EU Sustainable and Smart Mobility Strategy "
-                "(milestone 5, compared with 2015), here applied to all trains and "
-                "trams/metros; in consumer demand reduction by "
-                f"{CONSUMER_RAIL_GROWTH:.0%}. The cars lose the same passenger-km, "
-                "the buses keep theirs. The shift ramps up linearly from 0 in the "
-                f"first model year to {year}, the year of the modal shift milestones "
-                "of the strategy, and stays constant after it."
+                f"share in each: {factors}. On top of them a modal shift. In "
+                "compact cities, a share of the urban car passenger-km (after the "
+                "reduction) shifts to buses, trams/metros and trains, which all "
+                "grow by the same share of their own passenger-km; walking and "
+                "cycling are not modelled. The share of a country is the modal "
+                "shift of the cars per density category (Mason et al., Table "
+                "2.2.3.B), weighted by the population of the urban centres of the "
+                "country in each density category in 2015 (GHS-UCDB, density = "
+                "population / area of the urban centre, all urban centres). The "
+                "shift grows linearly from 0 in 2015 to the values of 2030 and "
+                "2050 and stays constant after 2050. In consumer demand reduction "
+                "the passenger-km of trams/metros and trains grow by "
+                f"{CONSUMER_RAIL_GROWTH:.0%} of their own passenger-km by {year}, "
+                "the year of the modal shift milestones of the EU Sustainable and "
+                "Smart Mobility Strategy; the cars lose the same passenger-km, the "
+                "buses keep theirs. That shift ramps up linearly from 0 in the "
+                f"first model year to {year} and stays constant after it."
             )
         )
 

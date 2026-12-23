@@ -34,6 +34,7 @@ class CacheSettings(SettingsCategory):
     overwrite_windeurope: bool = False
     overwrite_world_bank_pink_sheet: bool = False
     overwrite_car_driving_profile_ramp_mobility: bool = False
+    overwrite_ghsl_urban_centres: bool = False
 
 
 class CacheArtifactKind(str, Enum):
@@ -118,6 +119,11 @@ CACHE_PROVIDERS = (
         "car_driving_profile_ramp_mobility",
         CacheArtifactKind.DERIVED_CACHE,
         ("02-carrier/transport/ramp_mobility/ramp_ev_consumption_profiles.feather",),
+    ),
+    CacheProvider(
+        "ghsl_urban_centres",
+        CacheArtifactKind.DERIVED_CACHE,
+        ("02-carrier/transport/ghsl/ghsl_urban_centres.feather",),
     ),
     CacheProvider(
         "unece",
